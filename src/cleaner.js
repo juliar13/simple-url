@@ -6,7 +6,7 @@ import {
 } from './rules.js';
 
 const AMAZON_HOST_PATTERN =
-  /(^|\.)amazon\.(co\.jp|com|co\.uk|de|fr|it|es|ca|com\.au|in|sg|nl|se|pl|com\.br|com\.mx)$/i;
+  /^((www|smile|m)\.)?amazon\.(co\.jp|com|co\.uk|de|fr|it|es|ca|com\.au|in|sg|nl|se|pl|com\.br|com\.mx)$/i;
 
 const AMAZON_ASIN_PATTERNS = [
   /\/dp\/([A-Z0-9]{10})(?:[/?#]|$)/i,
@@ -30,6 +30,49 @@ export function normalizeParamList(list) {
         .filter((item) => item.length > 0)
     )
   );
+}
+
+/**
+ * 正規化済みパラメータリストを完全一致セットと前方一致プレフィックス配列に分類する
+ * 末尾の `*` を取り除いた残りが空文字（`*`, `**` 等）の場合は無視する
+ * @param {string[]} normalizedList
+ * @returns {{ exact: Set<string>, prefixes: string[] }}
+ */
+function parseParamMatchers(normalizedList) {
+  const exact = new Set();
+  const prefixes = [];
+  for (const entry of normalizedList) {
+    if (entry.endsWith('*')) {
+      const prefix = entry.replace(/\*+$/, '');
+      if (prefix.length > 0) {
+        prefixes.push(prefix);
+      }
+    } else {
+      exact.add(entry);
+    }
+  }
+  return { exact, prefixes };
+}
+
+/**
+ * クエリ文字列のキーまたは値を安全にデコードする（`+` はスペースとして扱う）
+ * 不正なパーセントエンコードが含まれる場合は有効部分のみデコードしてフォールバックする
+ * @param {string} raw
+ * @returns {string}
+ */
+function decodeQueryComponent(raw) {
+  const withSpaces = raw.replace(/\+/g, ' ');
+  try {
+    return decodeURIComponent(withSpaces);
+  } catch {
+    return withSpaces.replace(/(?:%[0-9a-fA-F]{2})+/g, (match) => {
+      try {
+        return decodeURIComponent(match);
+      } catch {
+        return match;
+      }
+    });
+  }
 }
 
 /**
@@ -61,6 +104,10 @@ function shouldRemoveParam(paramName, context) {
   const lower = paramName.toLowerCase();
 
   if (context.allowlist.has(lower)) {
+    return false;
+  }
+
+  if (context.allowlistPrefixes.some((prefix) => lower.startsWith(prefix))) {
     return false;
   }
 
@@ -223,18 +270,11 @@ export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
     urlObj.password = '';
   }
 
-  const normalizedCustom = normalizeParamList(settings.customRemoveParams);
-  const customRemove = new Set();
-  const customRemovePrefixes = [];
-  for (const entry of normalizedCustom) {
-    if (entry.endsWith('*') && entry.length > 1) {
-      customRemovePrefixes.push(entry.slice(0, -1));
-    } else {
-      customRemove.add(entry);
-    }
-  }
+  const { exact: customRemove, prefixes: customRemovePrefixes } = parseParamMatchers(
+    normalizeParamList(settings.customRemoveParams)
+  );
 
-  const allowlist = new Set([
+  const { exact: allowlist, prefixes: allowlistPrefixes } = parseParamMatchers([
     ...normalizeParamList(settings.allowlistParams),
     ...normalizeParamList(runtimeOptions.restoreParams),
   ]);
@@ -244,6 +284,7 @@ export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
 
   const context = {
     allowlist,
+    allowlistPrefixes,
     customRemove,
     customRemovePrefixes,
     domainParams,
@@ -256,21 +297,35 @@ export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
     normalizedPath = amazonResult.normalized;
   }
 
-  const originalEntries = Array.from(urlObj.searchParams.entries());
   const removedParams = [];
   const keptParams = [];
-  const nextSearchParams = new URLSearchParams();
 
-  for (const [key, value] of originalEntries) {
-    if (shouldRemoveParam(key, context)) {
-      removedParams.push({ key, value });
-    } else {
-      keptParams.push({ key, value });
-      nextSearchParams.append(key, value);
+  if (urlObj.search.length > 1) {
+    const rawSegments = urlObj.search.slice(1).split('&');
+    const keptRawSegments = [];
+
+    for (const segment of rawSegments) {
+      if (segment === '') {
+        continue;
+      }
+      const eqIndex = segment.indexOf('=');
+      const rawKey = eqIndex === -1 ? segment : segment.slice(0, eqIndex);
+      const rawValue = eqIndex === -1 ? '' : segment.slice(eqIndex + 1);
+      const key = decodeQueryComponent(rawKey);
+      const value = decodeQueryComponent(rawValue);
+
+      if (shouldRemoveParam(key, context)) {
+        removedParams.push({ key, value });
+      } else {
+        keptParams.push({ key, value });
+        keptRawSegments.push(segment);
+      }
+    }
+
+    if (removedParams.length > 0) {
+      urlObj.search = keptRawSegments.length > 0 ? `?${keptRawSegments.join('&')}` : '';
     }
   }
-
-  urlObj.search = nextSearchParams.toString();
 
   let removedHash = '';
   if (settings.stripHash && urlObj.hash) {
@@ -358,12 +413,38 @@ export function resolveCanonicalUrl(
   }
 }
 
+const BIDI_CONTROL_CHARS = /[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C]/g;
+const LINE_AND_CONTROL_CHARS = /[\r\n\t\u0000-\u001F\u007F\u2028\u2029]+/g;
+
 /**
  * Markdown形式のリンク文字列を作成する
  * @param {string} title
  * @param {string} url
  */
 export function formatMarkdownLink(title, url) {
-  const safeTitle = (title || url).replace(/\[/g, '\\[').replace(/\]/g, '\\]').trim();
-  return `[${safeTitle}](${url})`;
+  const rawUrl = String(url ?? '').trim();
+  const normalizedTitle = String(title ?? '')
+    .replace(BIDI_CONTROL_CHARS, '')
+    .replace(LINE_AND_CONTROL_CHARS, ' ')
+    .trim();
+  const fallbackTitle = rawUrl
+    .replace(BIDI_CONTROL_CHARS, '')
+    .replace(LINE_AND_CONTROL_CHARS, ' ')
+    .trim();
+
+  const safeTitle = (normalizedTitle || fallbackTitle)
+    .replace(/\\/g, '\\\\')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]')
+    .replace(/</g, '\\<')
+    .replace(/>/g, '\\>');
+
+  const safeUrl = rawUrl
+    .replace(BIDI_CONTROL_CHARS, (ch) => encodeURIComponent(ch))
+    .replace(/\(/g, '%28')
+    .replace(/\)/g, '%29')
+    .replace(/\s/g, '%20')
+    .replace(/[\u0000-\u001F\u007F]/g, (ch) => encodeURIComponent(ch));
+
+  return `[${safeTitle}](${safeUrl})`;
 }

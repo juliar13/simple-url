@@ -50,7 +50,7 @@ test('X (Twitter) 固有のs, tはXドメインでのみ削除し、他サイト
 
 test('Amazon商品URLを /dp/ASIN 形式に短縮し、トラッキングパラメータを除去する', () => {
   const input =
-    'https://www.amazon.co.jp/%E5%95%86%E5%93%81%E5%90%8D/dp/B09V3KXJPB/ref=sr_1_1?qid=1700000000&sr=8-1&keywords=test&pd_rd_w=abc&pf_rd_p=def&tag=mytag-22';
+    'https://www.amazon.co.jp/%E5%95%86%E5%93%81%E5%90%8D/dp/B09V3KXJPB/ref=sr_1_1?qid=1700000000&sr=8-1&sprefix=test&pd_rd_w=abc&pf_rd_p=def&tag=mytag-22';
   const result = cleanUrl(input);
 
   assert.equal(result.cleanUrl, 'https://www.amazon.co.jp/dp/B09V3KXJPB');
@@ -242,6 +242,169 @@ test('formatMarkdownLink がタイトル内の角括弧をエスケープする'
   assert.equal(
     formatMarkdownLink('[速報] テスト記事', 'https://example.com/news'),
     '[\\[速報\\] テスト記事](https://example.com/news)'
+  );
+});
+
+test('formatMarkdownLink がバックスラッシュ回避・HTMLタグ・制御文字/BiDi・括弧入りURLを安全にエスケープする', () => {
+  // バックスラッシュによる閉じ括弧エスケープ回避攻撃の防止
+  assert.equal(
+    formatMarkdownLink('Title\\](https://attacker.example) [', 'https://example.com/page'),
+    '[Title\\\\\\](https://attacker.example) \\[](https://example.com/page)'
+  );
+
+  // 生HTMLタグ解釈の防止
+  assert.equal(
+    formatMarkdownLink('記事 <script>alert(1)</script> & <img>', 'https://example.com/a'),
+    '[記事 \\<script\\>alert(1)\\</script\\> & \\<img\\>](https://example.com/a)'
+  );
+
+  // 改行・タブ・制御文字の単一スペース化と BiDi 制御文字の除去
+  assert.equal(
+    formatMarkdownLink(
+      'Line1\r\n\tLine2\u0000\u007F\u2028Line3 \u202Eevil\u2066\u200F\u061C',
+      'https://example.com/clean'
+    ),
+    '[Line1 Line2 Line3 evil](https://example.com/clean)'
+  );
+
+  // タイトルが制御文字・BiDiのみの場合はURLにフォールバック
+  assert.equal(
+    formatMarkdownLink('\r\n\t\u202E', 'https://example.com/fallback'),
+    '[https://example.com/fallback](https://example.com/fallback)'
+  );
+
+  // Wikipedia等の括弧入りURLと括弧によるMarkdownインジェクション防止・空白エンコード
+  assert.equal(
+    formatMarkdownLink('Markdown', 'https://ja.wikipedia.org/wiki/Markdown_(マークアップ言語)'),
+    '[Markdown](https://ja.wikipedia.org/wiki/Markdown_%28マークアップ言語%29)'
+  );
+  assert.equal(
+    formatMarkdownLink('Inj', 'https://example.com/path)![x](https://tracker.example/p.png)'),
+    '[Inj](https://example.com/path%29![x]%28https://tracker.example/p.png%29)'
+  );
+  assert.equal(
+    formatMarkdownLink('Space URL', 'https://example.com/file name (1).pdf'),
+    '[Space URL](https://example.com/file%20name%20%281%29.pdf)'
+  );
+});
+
+test('署名付きURL・%20・値なしクエリの生エンコーディングを保護し、無削除時は変更しない', () => {
+  // CloudFront 署名付き URL（~ / + %20 等を含む）: 削除パラメータなし
+  const cloudfrontSigned =
+    'https://d111111abcdef8.cloudfront.net/files/report%20final.pdf?Policy=eyJTdGF0ZW1lbnQiOltdfQ~_&Signature=abc~def/ghi+jkl%20mno_&Key-Pair-Id=APKAIEXAMPLE';
+  const cfResult = cleanUrl(cloudfrontSigned);
+  assert.equal(cfResult.cleanUrl, cloudfrontSigned);
+  assert.equal(cfResult.changed, false);
+
+  // S3 Pre-signed URL にトラッキングが付与されている場合: 署名パラメータの生表現を保ったままトラッキングのみ削除
+  const s3PresignedBase =
+    'https://my-bucket.s3.ap-northeast-1.amazonaws.com/doc.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAEXAMPLE%2F20261227%2Fap-northeast-1%2Fs3%2Faws4_request&X-Amz-Signature=deadbeef~1234';
+  const s3WithTracking = `${s3PresignedBase}&utm_source=slack&fbclid=IwAR999`;
+  const s3Result = cleanUrl(s3WithTracking);
+  assert.equal(s3Result.cleanUrl, s3PresignedBase);
+  assert.equal(s3Result.changed, true);
+
+  // %20 が + に変換されないこと、値なしクエリ ?raw が ?raw= に書き換わらないこと
+  const valuelessOnly = 'https://github.com/org/repo/blob/main/README.md?raw';
+  const valuelessResult = cleanUrl(valuelessOnly);
+  assert.equal(valuelessResult.cleanUrl, valuelessOnly);
+  assert.equal(valuelessResult.changed, false);
+
+  const mixedEncoding = 'https://example.com/search?q=hello%20world&raw&utm_medium=email';
+  const mixedResult = cleanUrl(mixedEncoding);
+  assert.equal(mixedResult.cleanUrl, 'https://example.com/search?q=hello%20world&raw');
+  assert.equal(mixedResult.changed, true);
+
+  // パーセントエンコードされたキー名のデコード判定と不正エンコードへの耐性
+  const encodedKeyAndMalformed =
+    'https://example.com/page?utm%5Fsource=encoded&bad%ZZkey=val%ZZue';
+  const malformedResult = cleanUrl(encodedKeyAndMalformed);
+  assert.equal(malformedResult.cleanUrl, 'https://example.com/page?bad%ZZkey=val%ZZue');
+  assert.deepEqual(
+    malformedResult.removedParams.map((p) => p.key),
+    ['utm_source']
+  );
+});
+
+test('Amazonルールが小売ホストのみに適用され、AWSコンソールや機能パラメータを壊さない', () => {
+  // AWS コンソール・ドキュメントでは Amazon ルールやパス正規化が誤爆しない
+  const awsConsoleUrl =
+    'https://ap-northeast-1.console.aws.amazon.com/ec2/home?region=ap-northeast-1&tag=prod&ref=nav';
+  const awsConsoleResult = cleanUrl(awsConsoleUrl);
+  assert.equal(awsConsoleResult.cleanUrl, awsConsoleUrl);
+  assert.equal(awsConsoleResult.changed, false);
+  assert.ok(!awsConsoleResult.matchedRules.includes('Amazon'));
+
+  const awsDocsUrl = 'https://docs.aws.amazon.com/guide/dp/B09V3KXJPB/ref=something?qid=1&sr=2';
+  const awsDocsResult = cleanUrl(awsDocsUrl);
+  assert.equal(awsDocsResult.cleanUrl, awsDocsUrl);
+  assert.equal(awsDocsResult.normalizedPath, false);
+  assert.equal(awsDocsResult.changed, false);
+
+  // 小売サブドメイン（smile / m / ルート）は対象になり、かつ keywords, smid, psc, th は保護される
+  const amazonSearch =
+    'https://smile.amazon.com/s?keywords=mechanical+keyboard&qid=1700000000&sr=8-1&tag=aff-20';
+  assert.equal(
+    cleanUrl(amazonSearch).cleanUrl,
+    'https://smile.amazon.com/s?keywords=mechanical+keyboard'
+  );
+
+  const amazonVariant =
+    'https://m.amazon.co.jp/gp/product/B09V3KXJPB?smid=AN1VRQENFRJN5&psc=1&th=1&pd_rd_r=xyz&ref_=ast_sto_dp';
+  assert.equal(
+    cleanUrl(amazonVariant).cleanUrl,
+    'https://m.amazon.co.jp/dp/B09V3KXJPB?smid=AN1VRQENFRJN5&psc=1&th=1'
+  );
+});
+
+test('短いプレフィックスの誤爆を防ぎつつ既知トラッキングと各サイトの正規機能パラメータを適切に扱う', () => {
+  // 汎用的な pk_*, at_*, ns_*, ga_*, mc_* パラメータが誤削除されない
+  const appParamsUrl =
+    'https://app.example.com/items?pk_id=101&at_time=1200&ns_name=default&ga_id=9&mc_version=2';
+  const appResult = cleanUrl(appParamsUrl);
+  assert.equal(appResult.cleanUrl, appParamsUrl);
+  assert.equal(appResult.changed, false);
+
+  // 完全一致に移行した具体的トラッキングパラメータと維持プレフィックスは削除される
+  const trackingUrl =
+    'https://app.example.com/items?id=1&pk_campaign=spring&pk_kwd=shoes&at_medium=rss&at_campaign=launch&ga_source=ad&mc_cid=abc&mc_eid=def&ns_mchannel=social&mtm_campaign=test&hsa_acc=123&itm_source=banner';
+  assert.equal(cleanUrl(trackingUrl).cleanUrl, 'https://app.example.com/items?id=1');
+
+  // Yahoo Japan: ページネーション b を保持しトラッキングのみ削除
+  const yahooUrl = 'https://search.yahoo.co.jp/search?p=test&b=11&sc_i=shp_pc&cpt_n=news';
+  assert.equal(cleanUrl(yahooUrl).cleanUrl, 'https://search.yahoo.co.jp/search?p=test&b=11');
+
+  // Instagram: カルーセル位置 img_index を保持し igsh / igshid を削除
+  const igUrl = 'https://www.instagram.com/p/C12345/?img_index=3&igsh=MzRlODBiNWFlZA==';
+  assert.equal(cleanUrl(igUrl).cleanUrl, 'https://www.instagram.com/p/C12345/?img_index=3');
+
+  // Note / Qiita / Zenn / Hatena / Medium / Substack: 検索用 s を保持しトラッキングを削除
+  const hatenaSearchUrl = 'https://example.hatenablog.com/search?s=javascript&source=rss';
+  assert.equal(
+    cleanUrl(hatenaSearchUrl).cleanUrl,
+    'https://example.hatenablog.com/search?s=javascript'
+  );
+});
+
+test('ワイルドカード指定で * や ** のみを無視し、allowlistParams / restoreParams の前方一致に対応する', () => {
+  const input =
+    'https://example.com/page?keep=1&utm_source=x&utm_medium=y&pk_campaign=z&pk_kwd=w&custom_a=1';
+
+  // * や ** のみのエントリは全削除・全許可として誤解釈されず無視され、末尾 * ホワイトリストが機能する
+  const allowWildcard = cleanUrl(input, {
+    customRemoveParams: ['*', '**', 'custom_**'],
+    allowlistParams: ['*', '**', 'utm_*'],
+  });
+  assert.equal(
+    allowWildcard.cleanUrl,
+    'https://example.com/page?keep=1&utm_source=x&utm_medium=y'
+  );
+
+  // restoreParams でも末尾 * の前方一致復元が機能する
+  const restoreWildcard = cleanUrl(input, {}, { restoreParams: ['pk_*'] });
+  assert.equal(
+    restoreWildcard.cleanUrl,
+    'https://example.com/page?keep=1&pk_campaign=z&pk_kwd=w&custom_a=1'
   );
 });
 
