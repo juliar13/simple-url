@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icons/icon128.png" alt="PureURL icon" width="84" height="84" />
+  <img src="icons/icon128.png" alt="SimpleURL icon" width="84" height="84" />
 </p>
 
-<h1 align="center">PureURL</h1>
+<h1 align="center">SimpleURL</h1>
 
 <p align="center">
   Strip tracking query parameters like <code>utm_source</code>, <code>fbclid</code>, and <code>gclid</code> to copy the clean original URL in one click.
@@ -46,16 +46,16 @@ No build step required.
 
 1. Clone or download this repository:
    ```bash
-   git clone https://github.com/juliar13/pure-url.git
+   git clone https://github.com/juliar13/simple-url.git
    ```
 2. Open `chrome://extensions/` in Google Chrome.
 3. Enable **Developer mode** in the top-right corner.
-4. Click **Load unpacked** and select the cloned `pure-url` directory.
-5. Pin **PureURL** from the Chrome toolbar puzzle menu for one-click access.
+4. Click **Load unpacked** and select the cloned `simple-url` directory.
+5. Pin **SimpleURL** from the Chrome toolbar puzzle menu for one-click access.
 
 ## Development & Testing
 
-PureURL uses Vanilla JS (ES Modules) and Node.js built-in test runner (`node:test`) with zero external dependencies.
+SimpleURL uses Vanilla JS (ES Modules) and Node.js built-in test runner (`node:test`) with zero external dependencies.
 
 ```bash
 npm test

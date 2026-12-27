@@ -1,15 +1,15 @@
 {
   "extName": {
-    "message": "PureURL — Clean URL Copier"
+    "message": "SimpleURL — Clean URL Copier"
   },
   "extShortName": {
-    "message": "PureURL"
+    "message": "SimpleURL"
   },
   "extDescription": {
     "message": "Remove tracking query parameters like utm_source, fbclid, and gclid to copy clean original URLs in one click."
   },
   "actionTitle": {
-    "message": "PureURL — Copy clean URL"
+    "message": "SimpleURL — Copy clean URL"
   },
   "commandCopyCleanUrl": {
     "message": "Copy clean URL of the current page"
@@ -156,10 +156,10 @@
     }
   },
   "optionsPageTitle": {
-    "message": "PureURL — Settings"
+    "message": "SimpleURL — Settings"
   },
   "optionsHeading": {
-    "message": "PureURL Settings"
+    "message": "SimpleURL Settings"
   },
   "optionsSubtitle": {
     "message": "Customize tracking parameter cleanup rules and copy behavior."

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="icons/icon128.png" alt="PureURL アイコン" width="84" height="84" />
+  <img src="icons/icon128.png" alt="SimpleURL アイコン" width="84" height="84" />
 </p>
 
-<h1 align="center">PureURL</h1>
+<h1 align="center">SimpleURL</h1>
 
 <p align="center">
   <code>utm_source</code> や <code>fbclid</code>、<code>gclid</code> などの不要なトラッキングクエリを削除し、ページ本来の URL をワンクリックでコピーできる Chrome 拡張機能です。
@@ -46,12 +46,12 @@ https://example.com/articles/100?id=42
 
 1. リポジトリを取得します：
    ```bash
-   git clone https://github.com/juliar13/pure-url.git
+   git clone https://github.com/juliar13/simple-url.git
    ```
 2. Google Chrome で `chrome://extensions/` を開きます。
 3. 右上の **「デベロッパー モード」** を ON にします。
-4. 左上の **「パッケージ化されていない拡張機能を読み込む」** をクリックし、`pure-url` フォルダを選択します。
-5. ツールバー右上のパズルアイコンから **PureURL** をピン留めすると便利です。
+4. 左上の **「パッケージ化されていない拡張機能を読み込む」** をクリックし、`simple-url` フォルダを選択します。
+5. ツールバー右上のパズルアイコンから **SimpleURL** をピン留めすると便利です。
 
 ## テストの実行
 

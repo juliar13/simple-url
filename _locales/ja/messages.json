@@ -1,15 +1,15 @@
 {
   "extName": {
-    "message": "PureURL — Clean URL Copier"
+    "message": "SimpleURL — Clean URL Copier"
   },
   "extShortName": {
-    "message": "PureURL"
+    "message": "SimpleURL"
   },
   "extDescription": {
     "message": "utm_source などの不要なトラッキングクエリを削除して、ページ本来のURLをワンクリックでコピーできます。"
   },
   "actionTitle": {
-    "message": "PureURL — クリーンURLを取得・コピー"
+    "message": "SimpleURL — クリーンURLを取得・コピー"
   },
   "commandCopyCleanUrl": {
     "message": "現在のページのクリーンURLをクリップボードにコピー"
@@ -156,10 +156,10 @@
     }
   },
   "optionsPageTitle": {
-    "message": "PureURL - 設定"
+    "message": "SimpleURL - 設定"
   },
   "optionsHeading": {
-    "message": "PureURL 設定"
+    "message": "SimpleURL 設定"
   },
   "optionsSubtitle": {
     "message": "不要なトラッキングクエリの削除ルールやコピー動作をカスタマイズできます。"
