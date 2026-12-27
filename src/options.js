@@ -24,34 +24,53 @@ const els = {
 
 let statusTimer = null;
 
-function showSaved(message = t('optionsSavedStatus')) {
+function showStatus(message = t('optionsSavedStatus'), isError = false) {
+  if (!els.saveStatus) return;
   els.saveStatus.textContent = message;
+  els.saveStatus.classList.toggle('error', isError);
   els.saveStatus.classList.add('visible');
   if (statusTimer) clearTimeout(statusTimer);
-  statusTimer = setTimeout(() => {
-    els.saveStatus.classList.remove('visible');
-  }, 2200);
+  statusTimer = setTimeout(
+    () => {
+      els.saveStatus.classList.remove('visible');
+    },
+    isError ? 4000 : 2200
+  );
 }
 
 function readFormSettings() {
   const settings = {};
   for (const id of toggleIds) {
-    settings[id] = document.getElementById(id).checked;
+    const el = document.getElementById(id);
+    settings[id] = Boolean(el?.checked);
   }
-  settings.customRemoveParams = normalizeParamList(els.customRemoveParams.value);
-  settings.allowlistParams = normalizeParamList(els.allowlistParams.value);
+  settings.customRemoveParams = normalizeParamList(els.customRemoveParams?.value ?? '');
+  settings.allowlistParams = normalizeParamList(els.allowlistParams?.value ?? '');
   return settings;
 }
 
 function applySettingsToForm(settings) {
+  const safeSettings = settings && typeof settings === 'object' ? settings : DEFAULT_SETTINGS;
   for (const id of toggleIds) {
-    document.getElementById(id).checked = Boolean(settings[id]);
+    const el = document.getElementById(id);
+    if (el) {
+      el.checked = Boolean(safeSettings[id]);
+    }
   }
-  els.customRemoveParams.value = (settings.customRemoveParams || []).join('\n');
-  els.allowlistParams.value = (settings.allowlistParams || []).join('\n');
+  if (els.customRemoveParams) {
+    els.customRemoveParams.value = Array.isArray(safeSettings.customRemoveParams)
+      ? safeSettings.customRemoveParams.join('\n')
+      : '';
+  }
+  if (els.allowlistParams) {
+    els.allowlistParams.value = Array.isArray(safeSettings.allowlistParams)
+      ? safeSettings.allowlistParams.join('\n')
+      : '';
+  }
 }
 
 function updatePreview() {
+  if (!els.testInput || !els.testOutput || !els.testMeta) return;
   const raw = els.testInput.value.trim();
   if (!raw) {
     els.testOutput.textContent = t('optionsTesterEmpty');
@@ -85,38 +104,59 @@ function updatePreview() {
 }
 
 async function persistForm() {
-  const next = readFormSettings();
-  await saveSettings(next);
-  showSaved();
-  updatePreview();
+  try {
+    const next = readFormSettings();
+    await saveSettings(next);
+    showStatus(t('optionsSavedStatus'));
+    updatePreview();
+  } catch {
+    showStatus(t('optionsSaveErrorStatus'), true);
+  }
+}
+
+async function resetForm() {
+  try {
+    await saveSettings(DEFAULT_SETTINGS);
+    applySettingsToForm(DEFAULT_SETTINGS);
+    showStatus(t('optionsResetStatus'));
+    updatePreview();
+  } catch {
+    showStatus(t('optionsSaveErrorStatus'), true);
+  }
+}
+
+function registerEventListeners() {
+  for (const id of toggleIds) {
+    document.getElementById(id)?.addEventListener('change', persistForm);
+  }
+
+  els.saveBtn?.addEventListener('click', persistForm);
+  els.resetBtn?.addEventListener('click', resetForm);
+
+  els.customRemoveParams?.addEventListener('input', updatePreview);
+  els.allowlistParams?.addEventListener('input', updatePreview);
+  els.testInput?.addEventListener('input', updatePreview);
 }
 
 async function init() {
   applyI18n();
   document.title = t('optionsPageTitle');
 
-  const settings = await loadSettings();
-  applySettingsToForm(settings);
+  // フォーム反映時に万一エラーが発生してもリセット等の操作が機能するよう先に登録する
+  registerEventListeners();
 
-  for (const id of toggleIds) {
-    document.getElementById(id).addEventListener('change', persistForm);
+  if (els.testInput) {
+    els.testInput.value =
+      'https://example.com/articles/123?page=2&utm_source=x&utm_medium=social&fbclid=IwAR0123';
   }
 
-  els.saveBtn.addEventListener('click', persistForm);
-
-  els.resetBtn.addEventListener('click', async () => {
-    await saveSettings(DEFAULT_SETTINGS);
+  try {
+    const settings = await loadSettings();
+    applySettingsToForm(settings);
+  } catch {
     applySettingsToForm(DEFAULT_SETTINGS);
-    showSaved(t('optionsResetStatus'));
-    updatePreview();
-  });
+  }
 
-  els.customRemoveParams.addEventListener('input', updatePreview);
-  els.allowlistParams.addEventListener('input', updatePreview);
-  els.testInput.addEventListener('input', updatePreview);
-
-  els.testInput.value =
-    'https://example.com/articles/123?page=2&utm_source=x&utm_medium=social&fbclid=IwAR0123';
   updatePreview();
 }
 

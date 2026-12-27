@@ -224,6 +224,9 @@
   "optionsResetStatus": {
     "message": "初期設定に戻しました"
   },
+  "optionsSaveErrorStatus": {
+    "message": "設定の保存に失敗しました（容量上限をご確認ください）"
+  },
   "optionsSectionTester": {
     "message": "動作テスト（プレビュー）"
   },
