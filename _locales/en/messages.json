@@ -224,6 +224,9 @@
   "optionsResetStatus": {
     "message": "Reset to defaults"
   },
+  "optionsSaveErrorStatus": {
+    "message": "Failed to save settings (storage limit may be exceeded)"
+  },
   "optionsSectionTester": {
     "message": "Live URL Tester"
   },

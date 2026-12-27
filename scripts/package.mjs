@@ -6,7 +6,12 @@ const rootDir = path.resolve(import.meta.dirname, '..');
 const manifestPath = path.join(rootDir, 'manifest.json');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
+const SEMVER_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const version = manifest.version;
+if (typeof version !== 'string' || !SEMVER_PATTERN.test(version)) {
+  throw new Error(`Invalid manifest.version: ${String(version)}`);
+}
+
 const distDir = path.join(rootDir, 'dist');
 const outFile = path.join(distDir, `simple-url-v${version}.zip`);
 
@@ -23,7 +28,20 @@ for (const rel of includePaths) {
   }
 }
 
-execFileSync('zip', ['-r', '-q', outFile, ...includePaths, '-x', '*.DS_Store', '*/.DS_Store'], {
+const excludePatterns = [
+  '.DS_Store',
+  '*.DS_Store',
+  '*/.DS_Store',
+  '*.swp',
+  '.*.swp',
+  '*/.*.swp',
+  '*~',
+  '*.map',
+  'Thumbs.db',
+  '*/Thumbs.db',
+];
+
+execFileSync('zip', ['-r', '-q', outFile, ...includePaths, '-x', ...excludePatterns], {
   cwd: rootDir,
   stdio: 'inherit',
 });
