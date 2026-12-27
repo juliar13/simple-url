@@ -90,7 +90,7 @@ async function fetchCanonicalFromTab(tabId) {
     const results = await chrome.scripting.executeScript({
       target: { tabId },
       func: () => {
-        const link = document.querySelector('link[rel~="canonical" i]');
+        const link = document.head?.querySelector('link[rel~="canonical" i]');
         return link ? link.getAttribute('href') : null;
       },
     });
@@ -238,13 +238,18 @@ async function handleCopyTabUrl(tab, options = {}) {
 
   const settings = await loadSettings();
   const result = cleanUrl(tab.url, settings);
+  if (!result.valid || !/^https?:\/\//i.test(result.cleanUrl)) {
+    await flashBadge('!', '#dc2626');
+    return;
+  }
+
   let targetUrl = result.cleanUrl;
   let removedSummary = summarizeCleanResult(result);
 
   if (settings.preferCanonical && typeof tab.id === 'number') {
     const canonicalHref = await fetchCanonicalFromTab(tab.id);
     const canonical = resolveCanonicalUrl(canonicalHref, tab.url, settings);
-    if (canonical.available && canonical.cleanUrl) {
+    if (canonical.available && canonical.cleanUrl && /^https?:\/\//i.test(canonical.cleanUrl)) {
       targetUrl = canonical.cleanUrl;
       removedSummary = t('summaryCanonicalUsed');
     }
@@ -262,9 +267,17 @@ async function handleCopyTabUrl(tab, options = {}) {
 }
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId === MENU_COPY_LINK && info.linkUrl) {
+  if (info.menuItemId === MENU_COPY_LINK) {
+    if (!info.linkUrl) {
+      await flashBadge('!', '#dc2626');
+      return;
+    }
     const settings = await loadSettings();
     const result = cleanUrl(info.linkUrl, settings);
+    if (!result.valid || !/^https?:\/\//i.test(result.cleanUrl)) {
+      await flashBadge('!', '#dc2626');
+      return;
+    }
     const removedSummary = summarizeCleanResult(result);
 
     await copyAndNotify(
