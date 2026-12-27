@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -15,7 +15,15 @@
         </div>
         <div class="header-actions">
           <span id="status-pill" class="status-pill" aria-live="polite"></span>
-          <button id="open-options" class="icon-btn" type="button" title="設定を開く" aria-label="設定を開く">
+          <button
+            id="open-options"
+            class="icon-btn"
+            type="button"
+            data-i18n-title="popupOpenOptions"
+            data-i18n-aria-label="popupOpenOptions"
+            title="Open settings"
+            aria-label="Open settings"
+          >
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -27,7 +35,7 @@
       <main class="main">
         <section class="url-section">
           <div class="section-label-row">
-            <label for="clean-url-input" class="section-label">クリーンURL</label>
+            <label for="clean-url-input" class="section-label" data-i18n="popupCleanUrlLabel">Clean URL</label>
             <span id="summary-badge" class="summary-badge"></span>
           </div>
           <textarea
@@ -36,40 +44,59 @@
             rows="3"
             readonly
             spellcheck="false"
-            aria-label="クリーンURL"
+            data-i18n-aria-label="popupCleanUrlLabel"
+            aria-label="Clean URL"
           ></textarea>
           <div class="action-row">
-            <button id="copy-url-btn" class="btn btn-primary" type="button">
-              URLをコピー
+            <button id="copy-url-btn" class="btn btn-primary" type="button" data-i18n="popupCopyUrlBtn">
+              Copy URL
             </button>
-            <button id="copy-md-btn" class="btn btn-secondary" type="button" title="[ページタイトル](クリーンURL) 形式でコピー">
+            <button
+              id="copy-md-btn"
+              class="btn btn-secondary"
+              type="button"
+              data-i18n="popupCopyMdBtn"
+              data-i18n-title="popupCopyMdTitle"
+              title="Copy as [Page Title](Clean URL)"
+            >
               Markdown
             </button>
-            <button id="open-clean-btn" class="btn btn-ghost" type="button" title="このクリーンURLを現在のタブに適用">
-              URLバー反映
+            <button
+              id="open-clean-btn"
+              class="btn btn-ghost"
+              type="button"
+              data-i18n="popupApplyBarBtn"
+              data-i18n-title="popupApplyBarTitle"
+              title="Navigate current tab to this clean URL"
+            >
+              Apply to tab
             </button>
           </div>
         </section>
 
         <section id="canonical-section" class="canonical-section hidden">
           <div class="section-label-row">
-            <span class="section-label">ページ指定の Canonical URL</span>
-            <button id="copy-canonical-btn" class="link-btn" type="button">これをコピー</button>
+            <span class="section-label" data-i18n="popupCanonicalLabel">Canonical URL</span>
+            <button id="copy-canonical-btn" class="link-btn" type="button" data-i18n="popupCopyCanonicalBtn">
+              Copy this
+            </button>
           </div>
           <div id="canonical-url-text" class="canonical-url" title=""></div>
         </section>
 
         <section id="removed-section" class="removed-section hidden">
           <div class="section-label-row">
-            <span class="section-label">削除されたクエリ（クリックで復元）</span>
-            <button id="reset-restored-btn" class="link-btn hidden" type="button">すべて再削除</button>
+            <span class="section-label" data-i18n="popupRemovedLabel">Removed parameters (click to restore)</span>
+            <button id="reset-restored-btn" class="link-btn hidden" type="button" data-i18n="popupResetRestoredBtn">
+              Remove all again
+            </button>
           </div>
           <div id="removed-chips" class="chip-list"></div>
         </section>
 
         <section id="kept-section" class="kept-section hidden">
           <div class="section-label-row">
-            <span class="section-label">保持されたクエリ</span>
+            <span class="section-label" data-i18n="popupKeptLabel">Kept parameters</span>
           </div>
           <div id="kept-chips" class="chip-list"></div>
         </section>
@@ -78,7 +105,7 @@
       <footer class="footer">
         <label class="toggle-inline">
           <input id="quick-strip-hash" type="checkbox" />
-          <span>#ハッシュも削除</span>
+          <span data-i18n="popupStripHashToggle">Strip #hash</span>
         </label>
         <span class="shortcut-hint" id="shortcut-hint">Alt+Shift+C</span>
       </footer>

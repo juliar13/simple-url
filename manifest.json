@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "PureURL — Clean URL Copier",
-  "short_name": "PureURL",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShortName__",
   "version": "1.0.0",
-  "description": "utm_source などの不要なトラッキングクエリを削除して、ページ本来のURLを簡単にコピーできます。",
+  "description": "__MSG_extDescription__",
   "homepage_url": "https://github.com/juliar13/pure-url",
   "permissions": [
     "activeTab",
@@ -20,7 +21,7 @@
     "128": "icons/icon128.png"
   },
   "action": {
-    "default_title": "PureURL — クリーンURLを取得・コピー",
+    "default_title": "__MSG_actionTitle__",
     "default_popup": "src/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
@@ -43,7 +44,7 @@
         "default": "Alt+Shift+C",
         "mac": "Alt+Shift+C"
       },
-      "description": "現在のページのクリーンURLをクリップボードにコピー"
+      "description": "__MSG_commandCopyCleanUrl__"
     }
   }
 }

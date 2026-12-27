@@ -1,0 +1,273 @@
+{
+  "extName": {
+    "message": "PureURL — Clean URL Copier"
+  },
+  "extShortName": {
+    "message": "PureURL"
+  },
+  "extDescription": {
+    "message": "utm_source などの不要なトラッキングクエリを削除して、ページ本来のURLをワンクリックでコピーできます。"
+  },
+  "actionTitle": {
+    "message": "PureURL — クリーンURLを取得・コピー"
+  },
+  "commandCopyCleanUrl": {
+    "message": "現在のページのクリーンURLをクリップボードにコピー"
+  },
+  "menuCopyPage": {
+    "message": "このページのクリーンURLをコピー"
+  },
+  "menuCopyPageMarkdown": {
+    "message": "このページをMarkdown形式でコピー（クリーンURL）"
+  },
+  "menuCopyLink": {
+    "message": "リンクのクリーンURLをコピー"
+  },
+  "summaryRemovedCount": {
+    "message": "$COUNT$件削除",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryNormalized": {
+    "message": "URLを正規化"
+  },
+  "summaryNoTracking": {
+    "message": "不要クエリなし"
+  },
+  "summaryCanonicalUsed": {
+    "message": "Canonical URLを使用"
+  },
+  "toastCopyMarkdown": {
+    "message": "Markdownリンクをコピー ($DETAIL$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastCopyPage": {
+    "message": "クリーンURLをコピー ($DETAIL$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastCopyLink": {
+    "message": "リンクのクリーンURLをコピー ($DETAIL$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupOpenOptions": {
+    "message": "設定を開く"
+  },
+  "popupCleanUrlLabel": {
+    "message": "クリーンURL"
+  },
+  "popupCopyUrlBtn": {
+    "message": "URLをコピー"
+  },
+  "popupCopyMdBtn": {
+    "message": "Markdown"
+  },
+  "popupCopyMdTitle": {
+    "message": "[ページタイトル](クリーンURL) 形式でコピー"
+  },
+  "popupApplyBarBtn": {
+    "message": "URLバー反映"
+  },
+  "popupApplyBarTitle": {
+    "message": "このクリーンURLを現在のタブに適用"
+  },
+  "popupCanonicalLabel": {
+    "message": "ページ指定の Canonical URL"
+  },
+  "popupCopyCanonicalBtn": {
+    "message": "これをコピー"
+  },
+  "popupRemovedLabel": {
+    "message": "削除されたクエリ（クリックで復元）"
+  },
+  "popupResetRestoredBtn": {
+    "message": "すべて再削除"
+  },
+  "popupKeptLabel": {
+    "message": "保持されたクエリ"
+  },
+  "popupStripHashToggle": {
+    "message": "#ハッシュも削除"
+  },
+  "popupErrorNoUrl": {
+    "message": "このページのURLを取得できませんでした"
+  },
+  "popupBadgeCanonical": {
+    "message": "Canonical優先"
+  },
+  "popupBadgePathNormalized": {
+    "message": "パス正規化"
+  },
+  "popupBadgeHashRemoved": {
+    "message": "#削除"
+  },
+  "popupBadgeAlreadyClean": {
+    "message": "クリーン済み"
+  },
+  "popupStatusAutoCopied": {
+    "message": "自動コピー済み ✓"
+  },
+  "popupStatusCopied": {
+    "message": "コピーしました ✓"
+  },
+  "popupStatusUrlCopied": {
+    "message": "URLをコピー ✓"
+  },
+  "popupStatusMdCopied": {
+    "message": "Markdownコピー ✓"
+  },
+  "popupStatusCanonicalCopied": {
+    "message": "Canonicalコピー ✓"
+  },
+  "popupStatusUpdatedCopied": {
+    "message": "更新＆コピー ✓"
+  },
+  "popupStatusResetCopied": {
+    "message": "再削除＆コピー ✓"
+  },
+  "popupChipRestoredTooltip": {
+    "message": "復元中: $PARAM$（クリックで再削除）",
+    "placeholders": {
+      "param": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupChipRemovedTooltip": {
+    "message": "削除済み: $PARAM$（クリックで一時復元）",
+    "placeholders": {
+      "param": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsPageTitle": {
+    "message": "PureURL - 設定"
+  },
+  "optionsHeading": {
+    "message": "PureURL 設定"
+  },
+  "optionsSubtitle": {
+    "message": "不要なトラッキングクエリの削除ルールやコピー動作をカスタマイズできます。"
+  },
+  "optionsSectionGeneral": {
+    "message": "基本動作"
+  },
+  "optionsAutoCopyTitle": {
+    "message": "ポップアップを開いた瞬間に自動コピー"
+  },
+  "optionsAutoCopyDesc": {
+    "message": "ツールバーのアイコンをクリックするだけでクリーンURLをクリップボードにコピーします。"
+  },
+  "optionsAmazonTitle": {
+    "message": "Amazon の商品URLを /dp/ASIN 形式に短縮"
+  },
+  "optionsAmazonDesc": {
+    "message": "商品タイトルや /ref=... を取り除き、短く安定した商品URLにします。"
+  },
+  "optionsCanonicalTitle": {
+    "message": "ページの Canonical URL を優先使用"
+  },
+  "optionsCanonicalDesc": {
+    "message": "HTML の <link rel=\"canonical\"> が存在する場合、そちらを優先的にコピー対象にします。"
+  },
+  "optionsStripHashTitle": {
+    "message": "URL末尾のハッシュ（#section など）を削除"
+  },
+  "optionsStripHashDesc": {
+    "message": "ページ内アンカーやテキストフラグメントを常に除去します。"
+  },
+  "optionsToastTitle": {
+    "message": "ショートカット・右クリックコピー時にトースト通知を表示"
+  },
+  "optionsToastDesc": {
+    "message": "画面右上にコピー完了と削除件数を控えめに表示します。"
+  },
+  "optionsSectionCustom": {
+    "message": "カスタムパラメータ設定"
+  },
+  "optionsCustomRemoveLabel": {
+    "message": "追加で削除するパラメータ（改行またはカンマ区切り・末尾に * で前方一致可）"
+  },
+  "optionsCustomRemovePlaceholder": {
+    "message": "例: my_ref, campaign_*, aff_id"
+  },
+  "optionsAllowlistLabel": {
+    "message": "削除しないパラメータ（ホワイトリスト・改行またはカンマ区切り）"
+  },
+  "optionsAllowlistPlaceholder": {
+    "message": "例: utm_campaign, ref"
+  },
+  "optionsSaveBtn": {
+    "message": "設定を保存"
+  },
+  "optionsResetBtn": {
+    "message": "初期設定に戻す"
+  },
+  "optionsSavedStatus": {
+    "message": "保存しました ✓"
+  },
+  "optionsResetStatus": {
+    "message": "初期設定に戻しました"
+  },
+  "optionsSectionTester": {
+    "message": "動作テスト（プレビュー）"
+  },
+  "optionsTesterHint": {
+    "message": "URLを貼り付けると、現在の設定でどのようにクリーン化されるか即座に確認できます。"
+  },
+  "optionsTesterInputLabel": {
+    "message": "テスト用URL"
+  },
+  "optionsTesterResultLabel": {
+    "message": "クリーン結果"
+  },
+  "optionsTesterEmpty": {
+    "message": "URLを入力すると結果が表示されます"
+  },
+  "optionsTesterInvalid": {
+    "message": "有効なURLではありません"
+  },
+  "optionsTesterRemovedMeta": {
+    "message": "削除パラメータ ($COUNT$): $PARAMS$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "params": {
+        "content": "$2"
+      }
+    }
+  },
+  "optionsTesterPathNormalized": {
+    "message": "パス正規化あり"
+  },
+  "optionsTesterHashRemoved": {
+    "message": "ハッシュ削除 ($HASH$)",
+    "placeholders": {
+      "hash": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsTesterNoChange": {
+    "message": "変更なし（すでにクリーンなURLです）"
+  },
+  "offscreenJustification": {
+    "message": "クリップボードにクリーンURLをコピーするため"
+  }
+}

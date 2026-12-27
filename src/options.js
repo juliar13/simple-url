@@ -1,4 +1,5 @@
 import { cleanUrl, normalizeParamList } from './cleaner.js';
+import { applyI18n, t } from './i18n.js';
 import { DEFAULT_SETTINGS } from './rules.js';
 import { loadSettings, saveSettings } from './storage.js';
 
@@ -23,7 +24,7 @@ const els = {
 
 let statusTimer = null;
 
-function showSaved(message = '保存しました ✓') {
+function showSaved(message = t('optionsSavedStatus')) {
   els.saveStatus.textContent = message;
   els.saveStatus.classList.add('visible');
   if (statusTimer) clearTimeout(statusTimer);
@@ -53,14 +54,14 @@ function applySettingsToForm(settings) {
 function updatePreview() {
   const raw = els.testInput.value.trim();
   if (!raw) {
-    els.testOutput.textContent = 'URLを入力すると結果が表示されます';
+    els.testOutput.textContent = t('optionsTesterEmpty');
     els.testMeta.textContent = '';
     return;
   }
 
   const result = cleanUrl(raw, readFormSettings());
   if (!result.valid) {
-    els.testOutput.textContent = result.error || '有効なURLではありません';
+    els.testOutput.textContent = t('optionsTesterInvalid');
     els.testMeta.textContent = '';
     return;
   }
@@ -69,16 +70,16 @@ function updatePreview() {
   const details = [];
   if (result.removedParams.length > 0) {
     const names = result.removedParams.map((p) => p.key).join(', ');
-    details.push(`削除パラメータ (${result.removedParams.length}): ${names}`);
+    details.push(t('optionsTesterRemovedMeta', [String(result.removedParams.length), names]));
   }
   if (result.normalizedPath) {
-    details.push('パス正規化あり');
+    details.push(t('optionsTesterPathNormalized'));
   }
   if (result.removedHash) {
-    details.push(`ハッシュ削除 (${result.removedHash})`);
+    details.push(t('optionsTesterHashRemoved', result.removedHash));
   }
   if (details.length === 0) {
-    details.push('変更なし（すでにクリーンなURLです）');
+    details.push(t('optionsTesterNoChange'));
   }
   els.testMeta.textContent = details.join(' / ');
 }
@@ -91,6 +92,9 @@ async function persistForm() {
 }
 
 async function init() {
+  applyI18n();
+  document.title = t('optionsPageTitle');
+
   const settings = await loadSettings();
   applySettingsToForm(settings);
 
@@ -103,7 +107,7 @@ async function init() {
   els.resetBtn.addEventListener('click', async () => {
     await saveSettings(DEFAULT_SETTINGS);
     applySettingsToForm(DEFAULT_SETTINGS);
-    showSaved('初期設定に戻しました');
+    showSaved(t('optionsResetStatus'));
     updatePreview();
   });
 
@@ -111,7 +115,6 @@ async function init() {
   els.allowlistParams.addEventListener('input', updatePreview);
   els.testInput.addEventListener('input', updatePreview);
 
-  // デフォルトのサンプルURLでプレビューを表示
   els.testInput.value =
     'https://example.com/articles/123?page=2&utm_source=x&utm_medium=social&fbclid=IwAR0123';
   updatePreview();

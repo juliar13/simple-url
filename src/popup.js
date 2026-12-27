@@ -1,4 +1,5 @@
 import { cleanUrl, formatMarkdownLink, resolveCanonicalUrl } from './cleaner.js';
+import { applyI18n, t } from './i18n.js';
 import { loadSettings } from './storage.js';
 
 const els = {
@@ -40,7 +41,7 @@ function showStatus(text) {
   }, 2200);
 }
 
-async function copyText(text, label = 'コピーしました ✓') {
+async function copyText(text, label = t('popupStatusCopied')) {
   try {
     await navigator.clipboard.writeText(text);
     showStatus(label);
@@ -75,7 +76,7 @@ function truncateValue(value, max = 28) {
 
 function render() {
   if (!state.tab?.url) {
-    els.cleanUrlInput.value = 'このページのURLを取得できませんでした';
+    els.cleanUrlInput.value = t('popupErrorNoUrl');
     els.copyUrlBtn.disabled = true;
     els.copyMdBtn.disabled = true;
     els.openCleanBtn.disabled = true;
@@ -91,7 +92,6 @@ function render() {
     restoreParams: Array.from(state.restoredKeys),
   });
 
-  // 初期状態（復元なし）で削除対象となったパラメータ一覧を保持しておく
   if (state.restoredKeys.size === 0) {
     state.baseRemovedKeys = result.removedParams;
   }
@@ -104,27 +104,25 @@ function render() {
   state.currentCleanUrl = useCanonicalDirectly ? state.canonicalUrl : result.cleanUrl;
   els.cleanUrlInput.value = state.currentCleanUrl;
 
-  // サマリー表示
   const badges = [];
   if (useCanonicalDirectly) {
-    badges.push('Canonical優先');
+    badges.push(t('popupBadgeCanonical'));
   } else {
     if (result.removedParams.length > 0) {
-      badges.push(`${result.removedParams.length}件削除`);
+      badges.push(t('summaryRemovedCount', String(result.removedParams.length)));
     }
     if (result.normalizedPath) {
-      badges.push('パス正規化');
+      badges.push(t('popupBadgePathNormalized'));
     }
     if (result.removedHash) {
-      badges.push('#削除');
+      badges.push(t('popupBadgeHashRemoved'));
     }
     if (badges.length === 0) {
-      badges.push('クリーン済み');
+      badges.push(t('popupBadgeAlreadyClean'));
     }
   }
-  els.summaryBadge.textContent = badges.join(' ・ ');
+  els.summaryBadge.textContent = badges.join(' · ');
 
-  // Canonical セクション（クリーンURLと異なる場合のみ表示）
   if (state.canonicalUrl && state.canonicalUrl !== state.currentCleanUrl) {
     els.canonicalSection.classList.remove('hidden');
     els.canonicalUrlText.textContent = state.canonicalUrl;
@@ -133,7 +131,6 @@ function render() {
     els.canonicalSection.classList.add('hidden');
   }
 
-  // 削除クエリチップ（クリックで復元／再削除をトグル）
   if (state.baseRemovedKeys.length > 0) {
     els.removedSection.classList.remove('hidden');
     els.removedChips.textContent = '';
@@ -148,9 +145,10 @@ function render() {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = `chip ${isRestored ? 'chip-restored' : 'chip-removed'}`;
+      const pair = `${item.key}=${item.value}`;
       chip.title = isRestored
-        ? `復元中: ${item.key}=${item.value}（クリックで再削除）`
-        : `削除済み: ${item.key}=${item.value}（クリックで一時復元）`;
+        ? t('popupChipRestoredTooltip', pair)
+        : t('popupChipRemovedTooltip', pair);
       chip.textContent = isRestored
         ? `+ ${item.key}`
         : `× ${item.key}${item.value ? `=${truncateValue(item.value, 14)}` : ''}`;
@@ -162,7 +160,7 @@ function render() {
           state.restoredKeys.add(lowerKey);
         }
         render();
-        copyText(state.currentCleanUrl, '更新＆コピー ✓');
+        copyText(state.currentCleanUrl, t('popupStatusUpdatedCopied'));
       });
 
       els.removedChips.appendChild(chip);
@@ -173,7 +171,6 @@ function render() {
     els.removedSection.classList.add('hidden');
   }
 
-  // 保持されたクエリチップ（復元したものを除く元々残ったクエリ）
   const trulyKept = result.keptParams.filter(
     (item) => !state.restoredKeys.has(item.key.toLowerCase())
   );
@@ -191,7 +188,6 @@ function render() {
     els.keptSection.classList.add('hidden');
   }
 
-  // URLバー反映ボタン（URLに変化がある＆http/httpsの場合のみ有効）
   const canNavigate =
     /^https?:\/\//i.test(state.currentCleanUrl) && state.currentCleanUrl !== state.tab.url;
   els.openCleanBtn.disabled = !canNavigate;
@@ -199,6 +195,8 @@ function render() {
 }
 
 async function init() {
+  applyI18n();
+
   const isMac = navigator.platform.toUpperCase().includes('MAC');
   els.shortcutHint.textContent = isMac ? '⌥⇧C' : 'Alt+Shift+C';
 
@@ -219,20 +217,20 @@ async function init() {
   render();
 
   if (state.settings.autoCopyOnPopup && state.currentCleanUrl && state.tab?.url) {
-    await copyText(state.currentCleanUrl, '自動コピー済み ✓');
+    await copyText(state.currentCleanUrl, t('popupStatusAutoCopied'));
   }
 }
 
 els.copyUrlBtn.addEventListener('click', () => {
   if (state.currentCleanUrl) {
-    copyText(state.currentCleanUrl, 'URLをコピー ✓');
+    copyText(state.currentCleanUrl, t('popupStatusUrlCopied'));
   }
 });
 
 els.copyMdBtn.addEventListener('click', () => {
   if (state.currentCleanUrl) {
     const md = formatMarkdownLink(state.tab?.title || state.currentCleanUrl, state.currentCleanUrl);
-    copyText(md, 'Markdownコピー ✓');
+    copyText(md, t('popupStatusMdCopied'));
   }
 });
 
@@ -245,20 +243,20 @@ els.openCleanBtn.addEventListener('click', async () => {
 
 els.copyCanonicalBtn.addEventListener('click', () => {
   if (state.canonicalUrl) {
-    copyText(state.canonicalUrl, 'Canonicalコピー ✓');
+    copyText(state.canonicalUrl, t('popupStatusCanonicalCopied'));
   }
 });
 
 els.resetRestoredBtn.addEventListener('click', () => {
   state.restoredKeys.clear();
   render();
-  copyText(state.currentCleanUrl, '再削除＆コピー ✓');
+  copyText(state.currentCleanUrl, t('popupStatusResetCopied'));
 });
 
 els.quickStripHash.addEventListener('change', () => {
   render();
   if (state.currentCleanUrl) {
-    copyText(state.currentCleanUrl, '更新＆コピー ✓');
+    copyText(state.currentCleanUrl, t('popupStatusUpdatedCopied'));
   }
 });
 

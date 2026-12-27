@@ -1,0 +1,273 @@
+{
+  "extName": {
+    "message": "PureURL — Clean URL Copier"
+  },
+  "extShortName": {
+    "message": "PureURL"
+  },
+  "extDescription": {
+    "message": "Remove tracking query parameters like utm_source, fbclid, and gclid to copy clean original URLs in one click."
+  },
+  "actionTitle": {
+    "message": "PureURL — Copy clean URL"
+  },
+  "commandCopyCleanUrl": {
+    "message": "Copy clean URL of the current page"
+  },
+  "menuCopyPage": {
+    "message": "Copy clean URL of this page"
+  },
+  "menuCopyPageMarkdown": {
+    "message": "Copy page as Markdown (clean URL)"
+  },
+  "menuCopyLink": {
+    "message": "Copy clean link URL"
+  },
+  "summaryRemovedCount": {
+    "message": "$COUNT$ removed",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryNormalized": {
+    "message": "URL normalized"
+  },
+  "summaryNoTracking": {
+    "message": "No tracking params"
+  },
+  "summaryCanonicalUsed": {
+    "message": "Canonical URL"
+  },
+  "toastCopyMarkdown": {
+    "message": "Markdown link copied ($DETAIL$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastCopyPage": {
+    "message": "Clean URL copied ($DETAIL$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastCopyLink": {
+    "message": "Clean link copied ($DETAIL$)",
+    "placeholders": {
+      "detail": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupOpenOptions": {
+    "message": "Open settings"
+  },
+  "popupCleanUrlLabel": {
+    "message": "Clean URL"
+  },
+  "popupCopyUrlBtn": {
+    "message": "Copy URL"
+  },
+  "popupCopyMdBtn": {
+    "message": "Markdown"
+  },
+  "popupCopyMdTitle": {
+    "message": "Copy as [Page Title](Clean URL)"
+  },
+  "popupApplyBarBtn": {
+    "message": "Apply to tab"
+  },
+  "popupApplyBarTitle": {
+    "message": "Navigate current tab to this clean URL"
+  },
+  "popupCanonicalLabel": {
+    "message": "Canonical URL"
+  },
+  "popupCopyCanonicalBtn": {
+    "message": "Copy this"
+  },
+  "popupRemovedLabel": {
+    "message": "Removed parameters (click to restore)"
+  },
+  "popupResetRestoredBtn": {
+    "message": "Remove all again"
+  },
+  "popupKeptLabel": {
+    "message": "Kept parameters"
+  },
+  "popupStripHashToggle": {
+    "message": "Strip #hash"
+  },
+  "popupErrorNoUrl": {
+    "message": "Could not read URL for this tab"
+  },
+  "popupBadgeCanonical": {
+    "message": "Canonical"
+  },
+  "popupBadgePathNormalized": {
+    "message": "Path shortened"
+  },
+  "popupBadgeHashRemoved": {
+    "message": "# removed"
+  },
+  "popupBadgeAlreadyClean": {
+    "message": "Already clean"
+  },
+  "popupStatusAutoCopied": {
+    "message": "Auto-copied ✓"
+  },
+  "popupStatusCopied": {
+    "message": "Copied ✓"
+  },
+  "popupStatusUrlCopied": {
+    "message": "URL copied ✓"
+  },
+  "popupStatusMdCopied": {
+    "message": "Markdown copied ✓"
+  },
+  "popupStatusCanonicalCopied": {
+    "message": "Canonical copied ✓"
+  },
+  "popupStatusUpdatedCopied": {
+    "message": "Updated & copied ✓"
+  },
+  "popupStatusResetCopied": {
+    "message": "Reset & copied ✓"
+  },
+  "popupChipRestoredTooltip": {
+    "message": "Restored: $PARAM$ (click to remove again)",
+    "placeholders": {
+      "param": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupChipRemovedTooltip": {
+    "message": "Removed: $PARAM$ (click to temporarily restore)",
+    "placeholders": {
+      "param": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsPageTitle": {
+    "message": "PureURL — Settings"
+  },
+  "optionsHeading": {
+    "message": "PureURL Settings"
+  },
+  "optionsSubtitle": {
+    "message": "Customize tracking parameter cleanup rules and copy behavior."
+  },
+  "optionsSectionGeneral": {
+    "message": "General"
+  },
+  "optionsAutoCopyTitle": {
+    "message": "Auto-copy when opening popup"
+  },
+  "optionsAutoCopyDesc": {
+    "message": "Automatically copy the cleaned URL to your clipboard as soon as you click the toolbar icon."
+  },
+  "optionsAmazonTitle": {
+    "message": "Shorten Amazon product URLs to /dp/ASIN"
+  },
+  "optionsAmazonDesc": {
+    "message": "Remove long product slugs and /ref=... segments for short, clean Amazon links."
+  },
+  "optionsCanonicalTitle": {
+    "message": "Prefer page Canonical URL"
+  },
+  "optionsCanonicalDesc": {
+    "message": "Use the page's <link rel=\"canonical\"> URL when available."
+  },
+  "optionsStripHashTitle": {
+    "message": "Always strip URL #hash fragments"
+  },
+  "optionsStripHashDesc": {
+    "message": "Remove anchor fragments and text fragments (e.g. #section) from copied URLs."
+  },
+  "optionsToastTitle": {
+    "message": "Show toast notification on shortcut / context menu copy"
+  },
+  "optionsToastDesc": {
+    "message": "Display a brief confirmation toast in the top-right corner of the page."
+  },
+  "optionsSectionCustom": {
+    "message": "Custom Parameters"
+  },
+  "optionsCustomRemoveLabel": {
+    "message": "Additional parameters to remove (newline or comma separated; supports trailing * wildcard)"
+  },
+  "optionsCustomRemovePlaceholder": {
+    "message": "e.g. my_ref, campaign_*, aff_id"
+  },
+  "optionsAllowlistLabel": {
+    "message": "Allowlisted parameters to always keep (newline or comma separated)"
+  },
+  "optionsAllowlistPlaceholder": {
+    "message": "e.g. utm_campaign, ref"
+  },
+  "optionsSaveBtn": {
+    "message": "Save settings"
+  },
+  "optionsResetBtn": {
+    "message": "Reset to defaults"
+  },
+  "optionsSavedStatus": {
+    "message": "Saved ✓"
+  },
+  "optionsResetStatus": {
+    "message": "Reset to defaults"
+  },
+  "optionsSectionTester": {
+    "message": "Live URL Tester"
+  },
+  "optionsTesterHint": {
+    "message": "Paste any URL below to preview how your current settings clean it."
+  },
+  "optionsTesterInputLabel": {
+    "message": "Test URL"
+  },
+  "optionsTesterResultLabel": {
+    "message": "Cleaned URL"
+  },
+  "optionsTesterEmpty": {
+    "message": "Enter a URL to preview the cleaned result"
+  },
+  "optionsTesterInvalid": {
+    "message": "Please enter a valid URL"
+  },
+  "optionsTesterRemovedMeta": {
+    "message": "Removed ($COUNT$): $PARAMS$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "params": {
+        "content": "$2"
+      }
+    }
+  },
+  "optionsTesterPathNormalized": {
+    "message": "Path normalized"
+  },
+  "optionsTesterHashRemoved": {
+    "message": "Hash removed ($HASH$)",
+    "placeholders": {
+      "hash": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsTesterNoChange": {
+    "message": "No changes (already clean)"
+  },
+  "offscreenJustification": {
+    "message": "Copy cleaned URL to clipboard"
+  }
+}

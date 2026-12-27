@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PureURL - 設定</title>
+    <title data-i18n="optionsPageTitle">PureURL — Settings</title>
     <link rel="stylesheet" href="options.css" />
   </head>
   <body>
@@ -12,8 +12,10 @@
         <div class="brand">
           <img src="../icons/icon48.png" alt="" width="32" height="32" />
           <div>
-            <h1>PureURL 設定</h1>
-            <p class="subtitle">不要なトラッキングクエリの削除ルールやコピー動作をカスタマイズできます。</p>
+            <h1 data-i18n="optionsHeading">PureURL Settings</h1>
+            <p class="subtitle" data-i18n="optionsSubtitle">
+              Customize tracking parameter cleanup rules and copy behavior.
+            </p>
           </div>
         </div>
         <span id="save-status" class="save-status" aria-live="polite"></span>
@@ -21,85 +23,107 @@
 
       <main class="sections">
         <section class="card">
-          <h2>基本動作</h2>
+          <h2 data-i18n="optionsSectionGeneral">General</h2>
 
           <label class="toggle-row">
             <div>
-              <div class="toggle-title">ポップアップを開いた瞬間に自動コピー</div>
-              <div class="toggle-desc">ツールバーのアイコンをクリックするだけでクリーンURLをクリップボードにコピーします。</div>
+              <div class="toggle-title" data-i18n="optionsAutoCopyTitle">Auto-copy when opening popup</div>
+              <div class="toggle-desc" data-i18n="optionsAutoCopyDesc">
+                Automatically copy the cleaned URL to your clipboard as soon as you click the toolbar icon.
+              </div>
             </div>
             <input id="autoCopyOnPopup" type="checkbox" />
           </label>
 
           <label class="toggle-row">
             <div>
-              <div class="toggle-title">Amazon の商品URLを /dp/ASIN 形式に短縮</div>
-              <div class="toggle-desc">商品タイトルや /ref=... を取り除き、短く安定した商品URLにします。</div>
+              <div class="toggle-title" data-i18n="optionsAmazonTitle">
+                Shorten Amazon product URLs to /dp/ASIN
+              </div>
+              <div class="toggle-desc" data-i18n="optionsAmazonDesc">
+                Remove long product slugs and /ref=... segments for short, clean Amazon links.
+              </div>
             </div>
             <input id="normalizeAmazon" type="checkbox" />
           </label>
 
           <label class="toggle-row">
             <div>
-              <div class="toggle-title">ページの Canonical URL を優先使用</div>
-              <div class="toggle-desc">HTML の &lt;link rel="canonical"&gt; が存在する場合、そちらを優先的にコピー対象にします。</div>
+              <div class="toggle-title" data-i18n="optionsCanonicalTitle">Prefer page Canonical URL</div>
+              <div class="toggle-desc" data-i18n="optionsCanonicalDesc">
+                Use the page's &lt;link rel="canonical"&gt; URL when available.
+              </div>
             </div>
             <input id="preferCanonical" type="checkbox" />
           </label>
 
           <label class="toggle-row">
             <div>
-              <div class="toggle-title">URL末尾のハッシュ（#section など）を削除</div>
-              <div class="toggle-desc">ページ内アンカーやテキストフラグメントを常に除去します。</div>
+              <div class="toggle-title" data-i18n="optionsStripHashTitle">Always strip URL #hash fragments</div>
+              <div class="toggle-desc" data-i18n="optionsStripHashDesc">
+                Remove anchor fragments and text fragments (e.g. #section) from copied URLs.
+              </div>
             </div>
             <input id="stripHash" type="checkbox" />
           </label>
 
           <label class="toggle-row">
             <div>
-              <div class="toggle-title">ショートカット・右クリックコピー時にトースト通知を表示</div>
-              <div class="toggle-desc">画面右上にコピー完了と削除件数を控えめに表示します。</div>
+              <div class="toggle-title" data-i18n="optionsToastTitle">
+                Show toast notification on shortcut / context menu copy
+              </div>
+              <div class="toggle-desc" data-i18n="optionsToastDesc">
+                Display a brief confirmation toast in the top-right corner of the page.
+              </div>
             </div>
             <input id="showToast" type="checkbox" />
           </label>
         </section>
 
         <section class="card">
-          <h2>カスタムパラメータ設定</h2>
+          <h2 data-i18n="optionsSectionCustom">Custom Parameters</h2>
 
           <div class="field">
-            <label for="customRemoveParams" class="field-label">
-              追加で削除するパラメータ（改行またはカンマ区切り・末尾に <code>*</code> で前方一致可）
+            <label for="customRemoveParams" class="field-label" data-i18n="optionsCustomRemoveLabel">
+              Additional parameters to remove (newline or comma separated; supports trailing * wildcard)
             </label>
             <textarea
               id="customRemoveParams"
               rows="3"
-              placeholder="例: my_ref, campaign_*, aff_id"
+              data-i18n-placeholder="optionsCustomRemovePlaceholder"
+              placeholder="e.g. my_ref, campaign_*, aff_id"
             ></textarea>
           </div>
 
           <div class="field">
-            <label for="allowlistParams" class="field-label">
-              削除しないパラメータ（ホワイトリスト・改行またはカンマ区切り）
+            <label for="allowlistParams" class="field-label" data-i18n="optionsAllowlistLabel">
+              Allowlisted parameters to always keep (newline or comma separated)
             </label>
             <textarea
               id="allowlistParams"
               rows="3"
-              placeholder="例: utm_campaign, ref"
+              data-i18n-placeholder="optionsAllowlistPlaceholder"
+              placeholder="e.g. utm_campaign, ref"
             ></textarea>
           </div>
 
           <div class="card-actions">
-            <button id="save-btn" class="btn btn-primary" type="button">設定を保存</button>
-            <button id="reset-btn" class="btn btn-secondary" type="button">初期設定に戻す</button>
+            <button id="save-btn" class="btn btn-primary" type="button" data-i18n="optionsSaveBtn">
+              Save settings
+            </button>
+            <button id="reset-btn" class="btn btn-secondary" type="button" data-i18n="optionsResetBtn">
+              Reset to defaults
+            </button>
           </div>
         </section>
 
         <section class="card">
-          <h2>動作テスト（プレビュー）</h2>
-          <p class="hint">URLを貼り付けると、現在の設定でどのようにクリーン化されるか即座に確認できます。</p>
+          <h2 data-i18n="optionsSectionTester">Live URL Tester</h2>
+          <p class="hint" data-i18n="optionsTesterHint">
+            Paste any URL below to preview how your current settings clean it.
+          </p>
           <div class="field">
-            <label for="test-input" class="field-label">テスト用URL</label>
+            <label for="test-input" class="field-label" data-i18n="optionsTesterInputLabel">Test URL</label>
             <input
               id="test-input"
               type="url"
@@ -107,8 +131,10 @@
             />
           </div>
           <div class="preview-box">
-            <div class="preview-label">クリーン結果</div>
-            <div id="test-output" class="preview-url">URLを入力すると結果が表示されます</div>
+            <div class="preview-label" data-i18n="optionsTesterResultLabel">Cleaned URL</div>
+            <div id="test-output" class="preview-url" data-i18n="optionsTesterEmpty">
+              Enter a URL to preview the cleaned result
+            </div>
             <div id="test-meta" class="preview-meta"></div>
           </div>
         </section>

@@ -152,3 +152,43 @@ test('manifest.json で参照している全ファイル・アイコンが存在
     assert.deepEqual(header, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
   }
 });
+
+test('i18n: en/ja の全メッセージキーが一致し、コード・HTML・manifestの全参照キーが存在する', () => {
+  const rootDir = path.resolve(import.meta.dirname, '..');
+  const en = JSON.parse(fs.readFileSync(path.join(rootDir, '_locales/en/messages.json'), 'utf8'));
+  const ja = JSON.parse(fs.readFileSync(path.join(rootDir, '_locales/ja/messages.json'), 'utf8'));
+
+  const enKeys = Object.keys(en).sort();
+  const jaKeys = Object.keys(ja).sort();
+  assert.deepEqual(enKeys, jaKeys);
+
+  for (const key of enKeys) {
+    assert.ok(en[key].message && en[key].message.length > 0, `Empty en message: ${key}`);
+    assert.ok(ja[key].message && ja[key].message.length > 0, `Empty ja message: ${key}`);
+  }
+
+  // manifest.json の __MSG_key__ 参照を検証
+  const manifestRaw = fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf8');
+  for (const match of manifestRaw.matchAll(/__MSG_([A-Za-z0-9_]+)__/g)) {
+    const key = match[1];
+    assert.ok(key in en, `Missing i18n key in manifest.json: ${key}`);
+  }
+
+  // HTML の data-i18n* 参照を検証
+  for (const htmlFile of ['src/popup.html', 'src/options.html']) {
+    const html = fs.readFileSync(path.join(rootDir, htmlFile), 'utf8');
+    for (const match of html.matchAll(/data-i18n(?:-[a-z-]+)?="([A-Za-z0-9_]+)"/g)) {
+      const key = match[1];
+      assert.ok(key in en, `Missing i18n key in ${htmlFile}: ${key}`);
+    }
+  }
+
+  // JS の t('key') 参照を検証
+  for (const jsFile of ['src/background.js', 'src/popup.js', 'src/options.js']) {
+    const code = fs.readFileSync(path.join(rootDir, jsFile), 'utf8');
+    for (const match of code.matchAll(/\bt\(\s*'([A-Za-z0-9_]+)'/g)) {
+      const key = match[1];
+      assert.ok(key in en, `Missing i18n key in ${jsFile}: ${key}`);
+    }
+  }
+});

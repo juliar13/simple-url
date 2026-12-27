@@ -1,4 +1,5 @@
 import { cleanUrl, formatMarkdownLink, resolveCanonicalUrl } from './cleaner.js';
+import { t } from './i18n.js';
 import { loadSettings } from './storage.js';
 
 const MENU_COPY_PAGE = 'clean-url-copy-page';
@@ -11,17 +12,17 @@ function registerContextMenus() {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: MENU_COPY_PAGE,
-      title: 'このページのクリーンURLをコピー',
+      title: t('menuCopyPage'),
       contexts: ['page', 'frame', 'selection', 'image'],
     });
     chrome.contextMenus.create({
       id: MENU_COPY_PAGE_MD,
-      title: 'このページをMarkdown形式でコピー（クリーンURL）',
+      title: t('menuCopyPageMarkdown'),
       contexts: ['page', 'frame', 'selection', 'image'],
     });
     chrome.contextMenus.create({
       id: MENU_COPY_LINK,
-      title: 'リンクのクリーンURLをコピー',
+      title: t('menuCopyLink'),
       contexts: ['link'],
     });
   });
@@ -66,7 +67,7 @@ async function copyViaOffscreen(text) {
     await chrome.offscreen.createDocument({
       url: OFFSCREEN_DOCUMENT_PATH,
       reasons: ['CLIPBOARD'],
-      justification: 'クリップボードにクリーンURLをコピーするため',
+      justification: t('offscreenJustification'),
     });
   }
 
@@ -214,6 +215,16 @@ async function copyAndNotify(tabId, text, toastTitle, toastDetail, showToast) {
   }
 }
 
+function summarizeCleanResult(result) {
+  if (result.removedParams.length > 0) {
+    return t('summaryRemovedCount', String(result.removedParams.length));
+  }
+  if (result.normalizedPath) {
+    return t('summaryNormalized');
+  }
+  return t('summaryNoTracking');
+}
+
 /**
  * 指定タブのクリーンURLを計算してコピーする
  * @param {chrome.tabs.Tab} tab
@@ -228,19 +239,14 @@ async function handleCopyTabUrl(tab, options = {}) {
   const settings = await loadSettings();
   const result = cleanUrl(tab.url, settings);
   let targetUrl = result.cleanUrl;
-  let removedSummary =
-    result.removedParams.length > 0
-      ? `${result.removedParams.length}件の不要クエリを削除`
-      : result.normalizedPath
-        ? 'URLを正規化'
-        : '不要クエリなし';
+  let removedSummary = summarizeCleanResult(result);
 
   if (settings.preferCanonical && typeof tab.id === 'number') {
     const canonicalHref = await fetchCanonicalFromTab(tab.id);
     const canonical = resolveCanonicalUrl(canonicalHref, tab.url, settings);
     if (canonical.available && canonical.cleanUrl) {
       targetUrl = canonical.cleanUrl;
-      removedSummary = 'Canonical URLを使用';
+      removedSummary = t('summaryCanonicalUsed');
     }
   }
 
@@ -249,8 +255,8 @@ async function handleCopyTabUrl(tab, options = {}) {
     : targetUrl;
 
   const toastTitle = options.asMarkdown
-    ? `Markdownリンクをコピー (${removedSummary})`
-    : `クリーンURLをコピー (${removedSummary})`;
+    ? t('toastCopyMarkdown', removedSummary)
+    : t('toastCopyPage', removedSummary);
 
   await copyAndNotify(tab.id, copyText, toastTitle, targetUrl, settings.showToast);
 }
@@ -259,17 +265,12 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId === MENU_COPY_LINK && info.linkUrl) {
     const settings = await loadSettings();
     const result = cleanUrl(info.linkUrl, settings);
-    const removedSummary =
-      result.removedParams.length > 0
-        ? `${result.removedParams.length}件の不要クエリを削除`
-        : result.normalizedPath
-          ? 'URLを正規化'
-          : '不要クエリなし';
+    const removedSummary = summarizeCleanResult(result);
 
     await copyAndNotify(
       tab?.id,
       result.cleanUrl,
-      `リンクのクリーンURLをコピー (${removedSummary})`,
+      t('toastCopyLink', removedSummary),
       result.cleanUrl,
       settings.showToast
     );
