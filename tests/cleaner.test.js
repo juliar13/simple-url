@@ -116,6 +116,116 @@ test('chrome:// や不正URLを安全に扱う', () => {
   assert.equal(empty.valid, false);
 });
 
+test('javascript:, data:, vbscript:, blob: などの危険なスキームを拒否する', () => {
+  for (const unsafeUrl of [
+    'javascript:alert(1)',
+    'JAVASCRIPT:alert(document.domain)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    'blob:https://example.com/550e8400-e29b-41d4-a716-446655440000',
+  ]) {
+    const result = cleanUrl(unsafeUrl);
+    assert.equal(result.valid, false, `Expected unsafe URL to be rejected: ${unsafeUrl}`);
+    assert.equal(result.cleanUrl, '');
+    assert.ok(result.error);
+  }
+});
+
+test('HTTP(S) URL に含まれる Userinfo（認証情報・フィッシング偽装）を除去する', () => {
+  const phishing = cleanUrl('https://trusted.example.com@evil.example.net/login?utm_source=dm&next=1');
+  assert.equal(phishing.valid, true);
+  assert.equal(phishing.cleanUrl, 'https://evil.example.net/login?next=1');
+  assert.equal(phishing.changed, true);
+
+  const withCreds = cleanUrl('http://user:secret@example.com/private?fbclid=xyz');
+  assert.equal(withCreds.valid, true);
+  assert.equal(withCreds.cleanUrl, 'http://example.com/private');
+  assert.equal(withCreds.changed, true);
+});
+
+test('resolveCanonicalUrl がクロスオリジン・プロトコルダウングレード・Userinfo を拒否する', () => {
+  // クロスオリジン（別ドメイン・別サブドメイン・別ポート・プロトコル相対）
+  assert.equal(
+    resolveCanonicalUrl('https://evil.com/articles/1', 'https://example.com/articles/1').available,
+    false
+  );
+  assert.equal(
+    resolveCanonicalUrl('https://sub.example.com/articles/1', 'https://example.com/articles/1').available,
+    false
+  );
+  assert.equal(
+    resolveCanonicalUrl('https://example.com:8443/articles/1', 'https://example.com/articles/1').available,
+    false
+  );
+  assert.equal(
+    resolveCanonicalUrl('//evil.com/articles/1', 'https://example.com/articles/1').available,
+    false
+  );
+
+  // https: -> http: プロトコルダウングレード
+  assert.equal(
+    resolveCanonicalUrl('http://example.com/articles/1', 'https://example.com/articles/1').available,
+    false
+  );
+
+  // Userinfo 付き Canonical URL
+  assert.equal(
+    resolveCanonicalUrl('https://user:pass@example.com/articles/1', 'https://example.com/articles/1').available,
+    false
+  );
+
+  // 元ページまたは Canonical が非 HTTP(S)
+  assert.equal(
+    resolveCanonicalUrl('https://example.com/articles/1', 'chrome://extensions/').available,
+    false
+  );
+  assert.equal(
+    resolveCanonicalUrl('data:text/html,hello', 'https://example.com/articles/1').available,
+    false
+  );
+});
+
+test('resolveCanonicalUrl が同一オリジンで元ページの #hash を引き継ぎ、stripHash 設定に従う', () => {
+  const keepHash = resolveCanonicalUrl(
+    '/articles/canonical-post?utm_source=feed&id=7',
+    'https://example.com/articles/raw-post?utm_source=x#section-2',
+    { stripHash: false }
+  );
+  assert.equal(keepHash.available, true);
+  assert.equal(keepHash.cleanUrl, 'https://example.com/articles/canonical-post?id=7#section-2');
+  assert.deepEqual(
+    keepHash.result?.removedParams.map((p) => p.key),
+    ['utm_source']
+  );
+
+  const strippedHash = resolveCanonicalUrl(
+    '/articles/canonical-post?utm_source=feed&id=7',
+    'https://example.com/articles/raw-post?utm_source=x#section-2',
+    { stripHash: true }
+  );
+  assert.equal(strippedHash.available, true);
+  assert.equal(strippedHash.cleanUrl, 'https://example.com/articles/canonical-post?id=7');
+
+  // Canonical 側に明示的な #hash がある場合はそちらを優先する
+  const canonicalOwnHash = resolveCanonicalUrl(
+    '/articles/canonical-post#canonical-sec',
+    'https://example.com/articles/raw-post#raw-sec',
+    { stripHash: false }
+  );
+  assert.equal(canonicalOwnHash.available, true);
+  assert.equal(canonicalOwnHash.cleanUrl, 'https://example.com/articles/canonical-post#canonical-sec');
+
+  // runtimeOptions.restoreParams で Canonical 側の削除パラメータを復元できる
+  const restored = resolveCanonicalUrl(
+    '/articles/canonical-post?utm_source=feed&id=7',
+    'https://example.com/articles/raw-post',
+    { stripHash: false },
+    { restoreParams: ['utm_source'] }
+  );
+  assert.equal(restored.available, true);
+  assert.equal(restored.cleanUrl, 'https://example.com/articles/canonical-post?utm_source=feed&id=7');
+});
+
 test('resolveCanonicalUrl が相対パスを解決し、Canonical側のトラッキングも除去する', () => {
   const resolved = resolveCanonicalUrl(
     '/articles/canonical-post?utm_source=feed',

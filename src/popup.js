@@ -77,13 +77,29 @@ async function fetchCanonicalHref(tabId) {
     const results = await chrome.scripting.executeScript({
       target: { tabId },
       func: () => {
-        const link = document.querySelector('link[rel~="canonical" i]');
+        const link = document.head?.querySelector('link[rel~="canonical" i]');
         return link ? link.getAttribute('href') : null;
       },
     });
     return results?.[0]?.result ?? null;
   } catch {
     return null;
+  }
+}
+
+function isHttpUrl(url) {
+  return typeof url === 'string' && /^https?:\/\//i.test(url);
+}
+
+function setCopyControlsEnabled(enabled) {
+  els.copyUrlBtn.disabled = !enabled;
+  els.copyUrlBtn.style.opacity = enabled ? '1' : '0.45';
+  els.copyMdBtn.disabled = !enabled;
+  els.copyMdBtn.style.opacity = enabled ? '1' : '0.45';
+  els.quickStripHash.disabled = !enabled;
+  if (!enabled) {
+    els.openCleanBtn.disabled = true;
+    els.openCleanBtn.style.opacity = '0.45';
   }
 }
 
@@ -94,10 +110,14 @@ function truncateValue(value, max = 28) {
 
 function render() {
   if (!state.tab?.url) {
+    state.currentCleanUrl = '';
+    state.canonicalUrl = null;
     els.cleanUrlInput.value = t('popupErrorNoUrl');
-    els.copyUrlBtn.disabled = true;
-    els.copyMdBtn.disabled = true;
-    els.openCleanBtn.disabled = true;
+    els.summaryBadge.textContent = '';
+    els.canonicalSection.classList.add('hidden');
+    els.removedSection.classList.add('hidden');
+    els.keptSection.classList.add('hidden');
+    setCopyControlsEnabled(false);
     return;
   }
 
@@ -106,42 +126,75 @@ function render() {
     stripHash: els.quickStripHash.checked,
   };
 
-  const result = cleanUrl(state.tab.url, effectiveSettings, {
-    restoreParams: Array.from(state.restoredKeys),
+  const restoreParams = Array.from(state.restoredKeys);
+  const tabResult = cleanUrl(state.tab.url, effectiveSettings, {
+    restoreParams,
   });
 
-  if (state.restoredKeys.size === 0) {
-    state.baseRemovedKeys = result.removedParams;
+  if (!tabResult.valid || !isHttpUrl(tabResult.cleanUrl)) {
+    state.currentCleanUrl = '';
+    state.canonicalUrl = null;
+    els.cleanUrlInput.value = tabResult.valid ? state.tab.url : t('optionsTesterInvalid');
+    els.summaryBadge.textContent = '';
+    els.canonicalSection.classList.add('hidden');
+    els.removedSection.classList.add('hidden');
+    els.keptSection.classList.add('hidden');
+    setCopyControlsEnabled(false);
+    return;
   }
 
-  const useCanonicalDirectly =
-    state.settings.preferCanonical &&
-    state.canonicalUrl &&
-    state.restoredKeys.size === 0;
+  const canonical = resolveCanonicalUrl(
+    state.canonicalHref,
+    state.tab.url,
+    effectiveSettings,
+    state.settings.preferCanonical ? { restoreParams } : {}
+  );
+  state.canonicalUrl = canonical.available ? canonical.cleanUrl : null;
 
-  state.currentCleanUrl = useCanonicalDirectly ? state.canonicalUrl : result.cleanUrl;
+  const useCanonicalDirectly = Boolean(
+    state.settings.preferCanonical && canonical.available && canonical.result
+  );
+  const activeResult = useCanonicalDirectly ? canonical.result : tabResult;
+
+  if (!activeResult.valid || !isHttpUrl(activeResult.cleanUrl)) {
+    state.currentCleanUrl = '';
+    els.cleanUrlInput.value = t('optionsTesterInvalid');
+    els.summaryBadge.textContent = '';
+    els.canonicalSection.classList.add('hidden');
+    els.removedSection.classList.add('hidden');
+    els.keptSection.classList.add('hidden');
+    setCopyControlsEnabled(false);
+    return;
+  }
+
+  setCopyControlsEnabled(true);
+
+  if (state.restoredKeys.size === 0) {
+    state.baseRemovedKeys = activeResult.removedParams;
+  }
+
+  state.currentCleanUrl = activeResult.cleanUrl;
   els.cleanUrlInput.value = state.currentCleanUrl;
 
   const badges = [];
   if (useCanonicalDirectly) {
     badges.push(t('popupBadgeCanonical'));
-  } else {
-    if (result.removedParams.length > 0) {
-      badges.push(t('summaryRemovedCount', String(result.removedParams.length)));
-    }
-    if (result.normalizedPath) {
-      badges.push(t('popupBadgePathNormalized'));
-    }
-    if (result.removedHash) {
-      badges.push(t('popupBadgeHashRemoved'));
-    }
-    if (badges.length === 0) {
-      badges.push(t('popupBadgeAlreadyClean'));
-    }
+  }
+  if (activeResult.removedParams.length > 0) {
+    badges.push(t('summaryRemovedCount', String(activeResult.removedParams.length)));
+  }
+  if (activeResult.normalizedPath) {
+    badges.push(t('popupBadgePathNormalized'));
+  }
+  if (activeResult.removedHash || (useCanonicalDirectly && tabResult.removedHash)) {
+    badges.push(t('popupBadgeHashRemoved'));
+  }
+  if (badges.length === 0) {
+    badges.push(t('popupBadgeAlreadyClean'));
   }
   els.summaryBadge.textContent = badges.join(' · ');
 
-  if (state.canonicalUrl && state.canonicalUrl !== state.currentCleanUrl) {
+  if (!useCanonicalDirectly && state.canonicalUrl && state.canonicalUrl !== state.currentCleanUrl) {
     els.canonicalSection.classList.remove('hidden');
     els.canonicalUrlText.textContent = state.canonicalUrl;
     els.canonicalUrlText.title = state.canonicalUrl;
@@ -178,7 +231,9 @@ function render() {
           state.restoredKeys.add(lowerKey);
         }
         render();
-        copyText(state.currentCleanUrl, t('popupStatusUpdatedCopied'));
+        if (isHttpUrl(state.currentCleanUrl)) {
+          copyText(state.currentCleanUrl, t('popupStatusUpdatedCopied'));
+        }
       });
 
       els.removedChips.appendChild(chip);
@@ -189,7 +244,7 @@ function render() {
     els.removedSection.classList.add('hidden');
   }
 
-  const trulyKept = result.keptParams.filter(
+  const trulyKept = activeResult.keptParams.filter(
     (item) => !state.restoredKeys.has(item.key.toLowerCase())
   );
   if (trulyKept.length > 0) {
@@ -207,7 +262,7 @@ function render() {
   }
 
   const canNavigate =
-    /^https?:\/\//i.test(state.currentCleanUrl) && state.currentCleanUrl !== state.tab.url;
+    isHttpUrl(state.currentCleanUrl) && state.currentCleanUrl !== state.tab.url;
   els.openCleanBtn.disabled = !canNavigate;
   els.openCleanBtn.style.opacity = canNavigate ? '1' : '0.45';
 }
@@ -219,48 +274,45 @@ async function init() {
   els.shortcutHint.textContent = isMac ? '⌥⇧C' : 'Alt+Shift+C';
 
   state.settings = await loadSettings();
+  state.canonicalHref = null;
   els.quickStripHash.checked = Boolean(state.settings.stripHash);
 
   const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
   state.tab = activeTab || null;
 
-  if (state.tab?.id && /^https?:\/\//i.test(state.tab.url || '')) {
-    const canonicalHref = await fetchCanonicalHref(state.tab.id);
-    const resolved = resolveCanonicalUrl(canonicalHref, state.tab.url, state.settings);
-    if (resolved.available) {
-      state.canonicalUrl = resolved.cleanUrl;
-    }
+  if (state.tab?.id && isHttpUrl(state.tab.url)) {
+    state.canonicalHref = await fetchCanonicalHref(state.tab.id);
   }
 
   render();
 
-  if (state.settings.autoCopyOnPopup && state.currentCleanUrl && state.tab?.url) {
+  if (state.settings.autoCopyOnPopup && isHttpUrl(state.currentCleanUrl)) {
     await copyText(state.currentCleanUrl, t('popupStatusAutoCopied'));
   }
 }
 
 els.copyUrlBtn.addEventListener('click', () => {
-  if (state.currentCleanUrl) {
+  if (isHttpUrl(state.currentCleanUrl)) {
     copyText(state.currentCleanUrl, t('popupStatusUrlCopied'));
   }
 });
 
 els.copyMdBtn.addEventListener('click', () => {
-  if (state.currentCleanUrl) {
+  if (isHttpUrl(state.currentCleanUrl)) {
     const md = formatMarkdownLink(state.tab?.title || state.currentCleanUrl, state.currentCleanUrl);
     copyText(md, t('popupStatusMdCopied'));
   }
 });
 
 els.openCleanBtn.addEventListener('click', async () => {
-  if (!state.tab?.id || !state.currentCleanUrl) return;
+  if (!state.tab?.id || !isHttpUrl(state.currentCleanUrl)) return;
   if (state.currentCleanUrl === state.tab.url) return;
   await chrome.tabs.update(state.tab.id, { url: state.currentCleanUrl });
   window.close();
 });
 
 els.copyCanonicalBtn.addEventListener('click', () => {
-  if (state.canonicalUrl) {
+  if (isHttpUrl(state.canonicalUrl)) {
     copyText(state.canonicalUrl, t('popupStatusCanonicalCopied'));
   }
 });
@@ -268,12 +320,14 @@ els.copyCanonicalBtn.addEventListener('click', () => {
 els.resetRestoredBtn.addEventListener('click', () => {
   state.restoredKeys.clear();
   render();
-  copyText(state.currentCleanUrl, t('popupStatusResetCopied'));
+  if (isHttpUrl(state.currentCleanUrl)) {
+    copyText(state.currentCleanUrl, t('popupStatusResetCopied'));
+  }
 });
 
 els.quickStripHash.addEventListener('change', () => {
   render();
-  if (state.currentCleanUrl) {
+  if (isHttpUrl(state.currentCleanUrl)) {
     copyText(state.currentCleanUrl, t('popupStatusUpdatedCopied'));
   }
 });

@@ -180,6 +180,28 @@ export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
     };
   }
 
+  // 危険な非 HTTP(S) スキーム（javascript:, data:, vbscript:, blob: など）はエラーとして拒否する
+  if (
+    urlObj.protocol === 'javascript:' ||
+    urlObj.protocol === 'data:' ||
+    urlObj.protocol === 'vbscript:' ||
+    urlObj.protocol === 'blob:' ||
+    urlObj.protocol === 'filesystem:'
+  ) {
+    return {
+      valid: false,
+      originalUrl: input,
+      cleanUrl: '',
+      removedParams: [],
+      keptParams: [],
+      removedHash: '',
+      normalizedPath: false,
+      changed: false,
+      matchedRules: [],
+      error: '安全でないURLスキームです',
+    };
+  }
+
   // http / https 以外のスキーム（chrome://, about:, file:// など）はそのまま返す
   if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
     return {
@@ -193,6 +215,12 @@ export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
       changed: false,
       matchedRules: [],
     };
+  }
+
+  // フィッシング偽装・認証情報漏洩防止のため userinfo を除去する
+  if (urlObj.username || urlObj.password) {
+    urlObj.username = '';
+    urlObj.password = '';
   }
 
   const normalizedCustom = normalizeParamList(settings.customRemoveParams);
@@ -270,26 +298,63 @@ export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
  * @param {string | null | undefined} canonicalHref
  * @param {string} currentPageUrl
  * @param {Partial<typeof DEFAULT_SETTINGS>} [userSettings]
- * @returns {{ available: boolean, cleanUrl: string | null, originalCanonical: string | null }}
+ * @param {object} [runtimeOptions]
+ * @returns {{
+ *   available: boolean,
+ *   cleanUrl: string | null,
+ *   originalCanonical: string | null,
+ *   result: ReturnType<typeof cleanUrl> | null
+ * }}
  */
-export function resolveCanonicalUrl(canonicalHref, currentPageUrl, userSettings = {}) {
-  if (!canonicalHref || typeof canonicalHref !== 'string') {
-    return { available: false, cleanUrl: null, originalCanonical: null };
+export function resolveCanonicalUrl(
+  canonicalHref,
+  currentPageUrl,
+  userSettings = {},
+  runtimeOptions = {}
+) {
+  const trimmedCanonical = typeof canonicalHref === 'string' ? canonicalHref.trim() : '';
+  const trimmedCurrent = typeof currentPageUrl === 'string' ? currentPageUrl.trim() : '';
+  if (!trimmedCanonical || !trimmedCurrent) {
+    return { available: false, cleanUrl: null, originalCanonical: null, result: null };
   }
 
   try {
-    const resolved = new URL(canonicalHref.trim(), currentPageUrl);
-    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
-      return { available: false, cleanUrl: null, originalCanonical: null };
+    const current = new URL(trimmedCurrent);
+    if (current.protocol !== 'http:' && current.protocol !== 'https:') {
+      return { available: false, cleanUrl: null, originalCanonical: null, result: null };
     }
-    const cleaned = cleanUrl(resolved.toString(), userSettings);
+
+    const resolved = new URL(trimmedCanonical, current);
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
+      return { available: false, cleanUrl: null, originalCanonical: null, result: null };
+    }
+
+    if (
+      (current.protocol === 'https:' && resolved.protocol === 'http:') ||
+      resolved.origin !== current.origin
+    ) {
+      return { available: false, cleanUrl: null, originalCanonical: null, result: null };
+    }
+
+    if (resolved.username || resolved.password) {
+      return { available: false, cleanUrl: null, originalCanonical: null, result: null };
+    }
+
+    const originalCanonical = resolved.toString();
+    const settings = { ...DEFAULT_SETTINGS, ...userSettings };
+    if (!settings.stripHash && current.hash && !resolved.hash) {
+      resolved.hash = current.hash;
+    }
+
+    const cleaned = cleanUrl(resolved.toString(), settings, runtimeOptions);
     return {
       available: cleaned.valid,
       cleanUrl: cleaned.valid ? cleaned.cleanUrl : null,
-      originalCanonical: resolved.toString(),
+      originalCanonical,
+      result: cleaned.valid ? cleaned : null,
     };
   } catch {
-    return { available: false, cleanUrl: null, originalCanonical: null };
+    return { available: false, cleanUrl: null, originalCanonical: null, result: null };
   }
 }
 
