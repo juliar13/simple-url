@@ -1,0 +1,304 @@
+import {
+  DEFAULT_SETTINGS,
+  DOMAIN_SPECIFIC_RULES,
+  GLOBAL_TRACKING_PARAMS,
+  GLOBAL_TRACKING_PREFIXES,
+} from './rules.js';
+
+const AMAZON_HOST_PATTERN =
+  /(^|\.)amazon\.(co\.jp|com|co\.uk|de|fr|it|es|ca|com\.au|in|sg|nl|se|pl|com\.br|com\.mx)$/i;
+
+const AMAZON_ASIN_PATTERNS = [
+  /\/dp\/([A-Z0-9]{10})(?:[/?#]|$)/i,
+  /\/gp\/product\/([A-Z0-9]{10})(?:[/?#]|$)/i,
+  /\/gp\/aw\/d\/([A-Z0-9]{10})(?:[/?#]|$)/i,
+  /\/exec\/obidos\/ASIN\/([A-Z0-9]{10})(?:[/?#]|$)/i,
+];
+
+/**
+ * 文字列リストを小文字・トリム済みの配列に正規化する
+ * @param {string[] | string} list
+ * @returns {string[]}
+ */
+export function normalizeParamList(list) {
+  if (!list) return [];
+  const raw = Array.isArray(list) ? list : String(list).split(/[\s,]+/);
+  return Array.from(
+    new Set(
+      raw
+        .map((item) => String(item).trim().toLowerCase())
+        .filter((item) => item.length > 0)
+    )
+  );
+}
+
+/**
+ * 対象ホストに適用されるドメイン別ルールを収集する
+ * @param {string} hostname
+ */
+function getDomainRulesForHost(hostname) {
+  const params = new Set();
+  const prefixes = [];
+  const matchedRuleNames = [];
+
+  for (const rule of DOMAIN_SPECIFIC_RULES) {
+    if (rule.hostPatterns.some((pattern) => pattern.test(hostname))) {
+      matchedRuleNames.push(rule.name);
+      for (const p of rule.params) params.add(p.toLowerCase());
+      for (const prefix of rule.prefixes) prefixes.push(prefix.toLowerCase());
+    }
+  }
+
+  return { params, prefixes, matchedRuleNames };
+}
+
+/**
+ * 指定パラメータを削除すべきか判定する
+ * @param {string} paramName
+ * @param {object} context
+ */
+function shouldRemoveParam(paramName, context) {
+  const lower = paramName.toLowerCase();
+
+  if (context.allowlist.has(lower)) {
+    return false;
+  }
+
+  if (context.customRemove.has(lower)) {
+    return true;
+  }
+
+  for (const prefix of context.customRemovePrefixes) {
+    if (lower.startsWith(prefix)) {
+      return true;
+    }
+  }
+
+  if (GLOBAL_TRACKING_PARAMS.has(lower)) {
+    return true;
+  }
+
+  if (GLOBAL_TRACKING_PREFIXES.some((prefix) => lower.startsWith(prefix))) {
+    return true;
+  }
+
+  if (context.domainParams.has(lower)) {
+    return true;
+  }
+
+  if (context.domainPrefixes.some((prefix) => lower.startsWith(prefix))) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Amazon の商品URLから ASIN を抽出し /dp/ASIN 形式に正規化する
+ * @param {URL} urlObj
+ * @returns {{ normalized: boolean, asin: string | null }}
+ */
+function normalizeAmazonProductPath(urlObj) {
+  if (!AMAZON_HOST_PATTERN.test(urlObj.hostname)) {
+    return { normalized: false, asin: null };
+  }
+
+  for (const pattern of AMAZON_ASIN_PATTERNS) {
+    const match = urlObj.pathname.match(pattern);
+    if (match && match[1]) {
+      const asin = match[1].toUpperCase();
+      const normalizedPath = `/dp/${asin}`;
+      const changed = urlObj.pathname !== normalizedPath;
+      urlObj.pathname = normalizedPath;
+      return { normalized: changed, asin };
+    }
+  }
+
+  // Amazon の /ref=... パスサフィックスを除去
+  const refSuffixPattern = /\/ref=[^/?#]+$/i;
+  if (refSuffixPattern.test(urlObj.pathname)) {
+    urlObj.pathname = urlObj.pathname.replace(refSuffixPattern, '') || '/';
+    return { normalized: true, asin: null };
+  }
+
+  return { normalized: false, asin: null };
+}
+
+/**
+ * URL から不要なクエリパラメータ等を削除してクリーンなURLを返す
+ * @param {string} rawUrl
+ * @param {Partial<typeof DEFAULT_SETTINGS>} [userSettings]
+ * @param {object} [runtimeOptions]
+ * @param {string[]} [runtimeOptions.restoreParams] 一時的に復元したいパラメータ名（小文字比較）
+ * @returns {{
+ *   valid: boolean,
+ *   originalUrl: string,
+ *   cleanUrl: string,
+ *   removedParams: Array<{ key: string, value: string }>,
+ *   keptParams: Array<{ key: string, value: string }>,
+ *   removedHash: string,
+ *   normalizedPath: boolean,
+ *   changed: boolean,
+ *   matchedRules: string[],
+ *   error?: string
+ * }}
+ */
+export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
+  const settings = { ...DEFAULT_SETTINGS, ...userSettings };
+  const input = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+
+  if (!input) {
+    return {
+      valid: false,
+      originalUrl: input,
+      cleanUrl: input,
+      removedParams: [],
+      keptParams: [],
+      removedHash: '',
+      normalizedPath: false,
+      changed: false,
+      matchedRules: [],
+      error: 'URLが空です',
+    };
+  }
+
+  let urlObj;
+  try {
+    urlObj = new URL(input);
+  } catch {
+    return {
+      valid: false,
+      originalUrl: input,
+      cleanUrl: input,
+      removedParams: [],
+      keptParams: [],
+      removedHash: '',
+      normalizedPath: false,
+      changed: false,
+      matchedRules: [],
+      error: '有効なURLではありません',
+    };
+  }
+
+  // http / https 以外のスキーム（chrome://, about:, file:// など）はそのまま返す
+  if (urlObj.protocol !== 'http:' && urlObj.protocol !== 'https:') {
+    return {
+      valid: true,
+      originalUrl: input,
+      cleanUrl: input,
+      removedParams: [],
+      keptParams: [],
+      removedHash: '',
+      normalizedPath: false,
+      changed: false,
+      matchedRules: [],
+    };
+  }
+
+  const normalizedCustom = normalizeParamList(settings.customRemoveParams);
+  const customRemove = new Set();
+  const customRemovePrefixes = [];
+  for (const entry of normalizedCustom) {
+    if (entry.endsWith('*') && entry.length > 1) {
+      customRemovePrefixes.push(entry.slice(0, -1));
+    } else {
+      customRemove.add(entry);
+    }
+  }
+
+  const allowlist = new Set([
+    ...normalizeParamList(settings.allowlistParams),
+    ...normalizeParamList(runtimeOptions.restoreParams),
+  ]);
+
+  const { params: domainParams, prefixes: domainPrefixes, matchedRuleNames } =
+    getDomainRulesForHost(urlObj.hostname);
+
+  const context = {
+    allowlist,
+    customRemove,
+    customRemovePrefixes,
+    domainParams,
+    domainPrefixes,
+  };
+
+  let normalizedPath = false;
+  if (settings.normalizeAmazon) {
+    const amazonResult = normalizeAmazonProductPath(urlObj);
+    normalizedPath = amazonResult.normalized;
+  }
+
+  const originalEntries = Array.from(urlObj.searchParams.entries());
+  const removedParams = [];
+  const keptParams = [];
+  const nextSearchParams = new URLSearchParams();
+
+  for (const [key, value] of originalEntries) {
+    if (shouldRemoveParam(key, context)) {
+      removedParams.push({ key, value });
+    } else {
+      keptParams.push({ key, value });
+      nextSearchParams.append(key, value);
+    }
+  }
+
+  urlObj.search = nextSearchParams.toString();
+
+  let removedHash = '';
+  if (settings.stripHash && urlObj.hash) {
+    removedHash = urlObj.hash;
+    urlObj.hash = '';
+  }
+
+  const resultUrl = urlObj.toString();
+
+  return {
+    valid: true,
+    originalUrl: input,
+    cleanUrl: resultUrl,
+    removedParams,
+    keptParams,
+    removedHash,
+    normalizedPath,
+    changed: resultUrl !== input,
+    matchedRules: matchedRuleNames,
+  };
+}
+
+/**
+ * ページの canonical URL が安全に利用可能か検証し、クリーン化して返す
+ * @param {string | null | undefined} canonicalHref
+ * @param {string} currentPageUrl
+ * @param {Partial<typeof DEFAULT_SETTINGS>} [userSettings]
+ * @returns {{ available: boolean, cleanUrl: string | null, originalCanonical: string | null }}
+ */
+export function resolveCanonicalUrl(canonicalHref, currentPageUrl, userSettings = {}) {
+  if (!canonicalHref || typeof canonicalHref !== 'string') {
+    return { available: false, cleanUrl: null, originalCanonical: null };
+  }
+
+  try {
+    const resolved = new URL(canonicalHref.trim(), currentPageUrl);
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
+      return { available: false, cleanUrl: null, originalCanonical: null };
+    }
+    const cleaned = cleanUrl(resolved.toString(), userSettings);
+    return {
+      available: cleaned.valid,
+      cleanUrl: cleaned.valid ? cleaned.cleanUrl : null,
+      originalCanonical: resolved.toString(),
+    };
+  } catch {
+    return { available: false, cleanUrl: null, originalCanonical: null };
+  }
+}
+
+/**
+ * Markdown形式のリンク文字列を作成する
+ * @param {string} title
+ * @param {string} url
+ */
+export function formatMarkdownLink(title, url) {
+  const safeTitle = (title || url).replace(/\[/g, '\\[').replace(/\]/g, '\\]').trim();
+  return `[${safeTitle}](${url})`;
+}

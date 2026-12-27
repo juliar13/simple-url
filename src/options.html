@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PureURL - 設定</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="page-header">
+        <div class="brand">
+          <img src="../icons/icon48.png" alt="" width="32" height="32" />
+          <div>
+            <h1>PureURL 設定</h1>
+            <p class="subtitle">不要なトラッキングクエリの削除ルールやコピー動作をカスタマイズできます。</p>
+          </div>
+        </div>
+        <span id="save-status" class="save-status" aria-live="polite"></span>
+      </header>
+
+      <main class="sections">
+        <section class="card">
+          <h2>基本動作</h2>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title">ポップアップを開いた瞬間に自動コピー</div>
+              <div class="toggle-desc">ツールバーのアイコンをクリックするだけでクリーンURLをクリップボードにコピーします。</div>
+            </div>
+            <input id="autoCopyOnPopup" type="checkbox" />
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title">Amazon の商品URLを /dp/ASIN 形式に短縮</div>
+              <div class="toggle-desc">商品タイトルや /ref=... を取り除き、短く安定した商品URLにします。</div>
+            </div>
+            <input id="normalizeAmazon" type="checkbox" />
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title">ページの Canonical URL を優先使用</div>
+              <div class="toggle-desc">HTML の &lt;link rel="canonical"&gt; が存在する場合、そちらを優先的にコピー対象にします。</div>
+            </div>
+            <input id="preferCanonical" type="checkbox" />
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title">URL末尾のハッシュ（#section など）を削除</div>
+              <div class="toggle-desc">ページ内アンカーやテキストフラグメントを常に除去します。</div>
+            </div>
+            <input id="stripHash" type="checkbox" />
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title">ショートカット・右クリックコピー時にトースト通知を表示</div>
+              <div class="toggle-desc">画面右上にコピー完了と削除件数を控えめに表示します。</div>
+            </div>
+            <input id="showToast" type="checkbox" />
+          </label>
+        </section>
+
+        <section class="card">
+          <h2>カスタムパラメータ設定</h2>
+
+          <div class="field">
+            <label for="customRemoveParams" class="field-label">
+              追加で削除するパラメータ（改行またはカンマ区切り・末尾に <code>*</code> で前方一致可）
+            </label>
+            <textarea
+              id="customRemoveParams"
+              rows="3"
+              placeholder="例: my_ref, campaign_*, aff_id"
+            ></textarea>
+          </div>
+
+          <div class="field">
+            <label for="allowlistParams" class="field-label">
+              削除しないパラメータ（ホワイトリスト・改行またはカンマ区切り）
+            </label>
+            <textarea
+              id="allowlistParams"
+              rows="3"
+              placeholder="例: utm_campaign, ref"
+            ></textarea>
+          </div>
+
+          <div class="card-actions">
+            <button id="save-btn" class="btn btn-primary" type="button">設定を保存</button>
+            <button id="reset-btn" class="btn btn-secondary" type="button">初期設定に戻す</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>動作テスト（プレビュー）</h2>
+          <p class="hint">URLを貼り付けると、現在の設定でどのようにクリーン化されるか即座に確認できます。</p>
+          <div class="field">
+            <label for="test-input" class="field-label">テスト用URL</label>
+            <input
+              id="test-input"
+              type="url"
+              placeholder="https://example.com/article?id=42&utm_source=x&utm_medium=social&fbclid=abc"
+            />
+          </div>
+          <div class="preview-box">
+            <div class="preview-label">クリーン結果</div>
+            <div id="test-output" class="preview-url">URLを入力すると結果が表示されます</div>
+            <div id="test-meta" class="preview-meta"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
