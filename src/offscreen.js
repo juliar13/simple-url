@@ -1,17 +1,31 @@
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (!chrome.runtime.id || !(sender?.id === chrome.runtime.id && !sender?.tab)) {
+    return false;
+  }
   if (message?.target !== 'offscreen' || message?.type !== 'copy-to-clipboard') {
     return false;
   }
 
+  const textarea = document.getElementById('clipboard-buffer');
+  if (!textarea) {
+    sendResponse({ ok: false, error: 'Clipboard buffer element not found' });
+    return false;
+  }
+
+  let response;
   try {
-    const textarea = document.getElementById('clipboard-buffer');
     textarea.value = String(message.text ?? '');
     textarea.focus();
     textarea.select();
-    const ok = document.execCommand('copy');
-    sendResponse({ ok });
+    const ok = Boolean(document.execCommand('copy'));
+    response = { ok };
   } catch (error) {
-    sendResponse({ ok: false, error: String(error) });
+    response = { ok: false, error: String(error) };
+  } finally {
+    textarea.value = '';
+    textarea.blur();
   }
+
+  sendResponse(response);
   return false;
 });

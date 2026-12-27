@@ -47,8 +47,26 @@ async function copyText(text, label = t('popupStatusCopied')) {
     showStatus(label);
     return true;
   } catch {
-    els.cleanUrlInput.select();
-    const ok = document.execCommand('copy');
+    const textarea = document.createElement('textarea');
+    let ok = false;
+    try {
+      textarea.value = String(text ?? '');
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.left = '-9999px';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      ok = Boolean(document.execCommand('copy'));
+    } catch {
+      ok = false;
+    } finally {
+      textarea.value = '';
+      textarea.blur();
+      textarea.remove();
+    }
     if (ok) showStatus(label);
     return ok;
   }

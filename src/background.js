@@ -36,6 +36,9 @@ chrome.runtime.onStartup.addListener(() => {
   registerContextMenus();
 });
 
+let badgeTimer = null;
+let offscreenCreatingPromise = null;
+
 /**
  * 拡張機能アイコンに一時的なステータスバッジを表示する
  * @param {string} text
@@ -43,9 +46,17 @@ chrome.runtime.onStartup.addListener(() => {
  */
 async function flashBadge(text, color = '#16a34a') {
   try {
+    if (badgeTimer !== null) {
+      clearTimeout(badgeTimer);
+      badgeTimer = null;
+    }
     await chrome.action.setBadgeBackgroundColor({ color });
     await chrome.action.setBadgeText({ text });
-    setTimeout(() => {
+    if (badgeTimer !== null) {
+      clearTimeout(badgeTimer);
+    }
+    badgeTimer = setTimeout(() => {
+      badgeTimer = null;
       chrome.action.setBadgeText({ text: '' }).catch(() => {});
     }, 1800);
   } catch {
@@ -54,22 +65,42 @@ async function flashBadge(text, color = '#16a34a') {
 }
 
 /**
- * Offscreen Document を使ってクリップボードにコピーする（フォールバック用）
+ * Offscreen Document が未生成であれば排他制御付きで生成する
+ */
+async function ensureOffscreenDocument() {
+  if (offscreenCreatingPromise) {
+    await offscreenCreatingPromise;
+    return;
+  }
+
+  offscreenCreatingPromise = (async () => {
+    const existingContexts = await chrome.runtime.getContexts({
+      contextTypes: ['OFFSCREEN_DOCUMENT'],
+      documentUrls: [chrome.runtime.getURL(OFFSCREEN_DOCUMENT_PATH)],
+    });
+
+    if (existingContexts.length === 0) {
+      await chrome.offscreen.createDocument({
+        url: OFFSCREEN_DOCUMENT_PATH,
+        reasons: ['CLIPBOARD'],
+        justification: t('offscreenJustification'),
+      });
+    }
+  })();
+
+  try {
+    await offscreenCreatingPromise;
+  } finally {
+    offscreenCreatingPromise = null;
+  }
+}
+
+/**
+ * Offscreen Document を使って拡張機能オリジンでクリップボードにコピーする
  * @param {string} text
  */
 async function copyViaOffscreen(text) {
-  const existingContexts = await chrome.runtime.getContexts({
-    contextTypes: ['OFFSCREEN_DOCUMENT'],
-    documentUrls: [chrome.runtime.getURL(OFFSCREEN_DOCUMENT_PATH)],
-  });
-
-  if (existingContexts.length === 0) {
-    await chrome.offscreen.createDocument({
-      url: OFFSCREEN_DOCUMENT_PATH,
-      reasons: ['CLIPBOARD'],
-      justification: t('offscreenJustification'),
-    });
-  }
+  await ensureOffscreenDocument();
 
   const response = await chrome.runtime.sendMessage({
     target: 'offscreen',
@@ -101,110 +132,113 @@ async function fetchCanonicalFromTab(tabId) {
 }
 
 /**
- * タブ内でクリップボードコピー＋控えめなトースト表示を行う
- * スクリプト注入不可のページでは Offscreen Document にフォールバックする
+ * Offscreen Document でクリップボードにコピーし、必要に応じて隔離トーストを表示する
  * @param {number | undefined} tabId
  * @param {string} text
  * @param {string} toastTitle
- * @param {string} toastDetail
+ * @param {string} _toastDetail
  * @param {boolean} showToast
  */
-async function copyAndNotify(tabId, text, toastTitle, toastDetail, showToast) {
+async function copyAndNotify(tabId, text, toastTitle, _toastDetail, showToast) {
   let copied = false;
 
-  if (typeof tabId === 'number') {
-    try {
-      const results = await chrome.scripting.executeScript({
-        target: { tabId },
-        args: [text, toastTitle, toastDetail, showToast],
-        func: async (copyText, title, detail, shouldToast) => {
-          let success = false;
-          try {
-            await navigator.clipboard.writeText(copyText);
-            success = true;
-          } catch {
-            try {
-              const textarea = document.createElement('textarea');
-              textarea.value = copyText;
-              textarea.setAttribute('readonly', '');
-              textarea.style.position = 'fixed';
-              textarea.style.top = '-9999px';
-              textarea.style.left = '-9999px';
-              document.body.appendChild(textarea);
-              textarea.select();
-              success = document.execCommand('copy');
-              textarea.remove();
-            } catch {
-              success = false;
-            }
-          }
-
-          if (success && shouldToast && document.body) {
-            const existing = document.getElementById('__clean_url_copier_toast__');
-            if (existing) existing.remove();
-
-            const host = document.createElement('div');
-            host.id = '__clean_url_copier_toast__';
-            host.style.cssText = [
-              'position: fixed',
-              'top: 16px',
-              'right: 16px',
-              'z-index: 2147483647',
-              'max-width: 360px',
-              'padding: 10px 14px',
-              'border-radius: 10px',
-              'background: rgba(15, 23, 42, 0.94)',
-              'color: #f8fafc',
-              'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-              'font-size: 13px',
-              'line-height: 1.4',
-              'box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28)',
-              'border: 1px solid rgba(255, 255, 255, 0.12)',
-              'transition: opacity 0.2s ease, transform 0.2s ease',
-              'opacity: 0',
-              'transform: translateY(-6px)',
-              'pointer-events: none',
-            ].join(';');
-
-            const titleEl = document.createElement('div');
-            titleEl.style.cssText = 'font-weight: 600; color: #4ade80; margin-bottom: 2px;';
-            titleEl.textContent = `✓ ${title}`;
-
-            const detailEl = document.createElement('div');
-            detailEl.style.cssText =
-              'font-size: 11px; color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
-            detailEl.textContent = detail;
-
-            host.appendChild(titleEl);
-            host.appendChild(detailEl);
-            document.body.appendChild(host);
-
-            requestAnimationFrame(() => {
-              host.style.opacity = '1';
-              host.style.transform = 'translateY(0)';
-            });
-
-            setTimeout(() => {
-              host.style.opacity = '0';
-              host.style.transform = 'translateY(-6px)';
-              setTimeout(() => host.remove(), 220);
-            }, 2200);
-          }
-
-          return success;
-        },
-      });
-      copied = Boolean(results?.[0]?.result);
-    } catch {
-      copied = false;
-    }
+  try {
+    copied = await copyViaOffscreen(text);
+  } catch {
+    copied = false;
   }
 
-  if (!copied) {
+  if (copied && showToast && typeof tabId === 'number') {
     try {
-      copied = await copyViaOffscreen(text);
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        world: 'ISOLATED',
+        args: [toastTitle],
+        func: (title) => {
+          const parent = document.body || document.documentElement;
+          if (!parent) return;
+
+          const TOAST_KEY = Symbol.for('simple-url:toast-state');
+          const prev = globalThis[TOAST_KEY];
+          if (prev) {
+            for (const timerId of prev.timers) {
+              clearTimeout(timerId);
+            }
+            prev.host?.remove();
+            globalThis[TOAST_KEY] = null;
+          }
+
+          const host = document.createElement('div');
+          const shadow = host.attachShadow({ mode: 'closed' });
+
+          const style = document.createElement('style');
+          style.textContent = [
+            ':host {',
+            '  all: initial !important;',
+            '  position: fixed !important;',
+            '  top: 16px !important;',
+            '  right: 16px !important;',
+            '  z-index: 2147483647 !important;',
+            '  pointer-events: none !important;',
+            '  display: block !important;',
+            '}',
+            '.toast {',
+            '  box-sizing: border-box;',
+            '  max-width: 360px;',
+            '  padding: 10px 14px;',
+            '  border-radius: 10px;',
+            '  background: rgba(15, 23, 42, 0.94);',
+            '  color: #4ade80;',
+            '  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;',
+            '  font-size: 13px;',
+            '  font-weight: 600;',
+            '  line-height: 1.4;',
+            '  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.28);',
+            '  border: 1px solid rgba(255, 255, 255, 0.12);',
+            '  opacity: 0;',
+            '  transform: translateY(-6px);',
+            '  transition: opacity 0.2s ease, transform 0.2s ease;',
+            '  pointer-events: none;',
+            '  overflow: hidden;',
+            '  text-overflow: ellipsis;',
+            '  white-space: nowrap;',
+            '}',
+            '.toast.visible {',
+            '  opacity: 1;',
+            '  transform: translateY(0);',
+            '}',
+          ].join('\n');
+
+          const toastEl = document.createElement('div');
+          toastEl.className = 'toast';
+          toastEl.textContent = `✓ ${title}`;
+
+          shadow.appendChild(style);
+          shadow.appendChild(toastEl);
+          parent.appendChild(host);
+
+          const current = { host, timers: [] };
+          globalThis[TOAST_KEY] = current;
+
+          requestAnimationFrame(() => {
+            toastEl.classList.add('visible');
+          });
+
+          const fadeTimer = setTimeout(() => {
+            toastEl.classList.remove('visible');
+            const removeTimer = setTimeout(() => {
+              host.remove();
+              if (globalThis[TOAST_KEY] === current) {
+                globalThis[TOAST_KEY] = null;
+              }
+            }, 220);
+            current.timers.push(removeTimer);
+          }, 2200);
+          current.timers.push(fadeTimer);
+        },
+      });
     } catch {
-      copied = false;
+      // スクリプト注入不可のページではトースト表示をスキップ
     }
   }
 
