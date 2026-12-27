@@ -8,6 +8,7 @@
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --success: #16a34a;
+  --error: #b91c1c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -21,6 +22,7 @@
     --primary: #3b82f6;
     --primary-hover: #2563eb;
     --success: #4ade80;
+    --error: #f87171;
   }
 }
 
@@ -83,6 +85,10 @@ body {
 
 .save-status.visible {
   opacity: 1;
+}
+
+.save-status.error {
+  color: var(--error);
 }
 
 .sections {

@@ -434,12 +434,17 @@ export function formatMarkdownLink(title, url) {
 
   const safeTitle = (normalizedTitle || fallbackTitle)
     .replace(/\\/g, '\\\\')
+    .replace(/`/g, '\\`')
     .replace(/\[/g, '\\[')
     .replace(/\]/g, '\\]')
     .replace(/</g, '\\<')
     .replace(/>/g, '\\>');
 
   const safeUrl = rawUrl
+    .replace(/\\/g, '%5C')
+    .replace(/`/g, '%60')
+    // Markdown がリンク先の文字参照を展開すると、URL が変わる。
+    .replace(/&(?=(?:[a-z][a-z\d]*|#\d+|#x[\da-f]+);)/gi, '\\&')
     .replace(BIDI_CONTROL_CHARS, (ch) => encodeURIComponent(ch))
     .replace(/\(/g, '%28')
     .replace(/\)/g, '%29')

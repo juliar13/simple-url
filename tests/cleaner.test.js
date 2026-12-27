@@ -245,6 +245,31 @@ test('formatMarkdownLink がタイトル内の角括弧をエスケープする'
   );
 });
 
+test('formatMarkdownLink がクエリ・フラグメントのバックスラッシュをエンコードする', () => {
+  assert.equal(
+    formatMarkdownLink('記事', 'https://example.com/page?q=\\'),
+    '[記事](https://example.com/page?q=%5C)'
+  );
+  assert.equal(
+    formatMarkdownLink('記事', 'https://example.com/page#section\\'),
+    '[記事](https://example.com/page#section%5C)'
+  );
+});
+
+test('formatMarkdownLink がタイトルと URL のバッククォートを処理する', () => {
+  assert.equal(
+    formatMarkdownLink('`コード`', 'https://example.com/page#section`'),
+    '[\\`コード\\`](https://example.com/page#section%60)'
+  );
+});
+
+test('formatMarkdownLink が URL の文字参照に似た値と既存のクエリ表現を保つ', () => {
+  assert.equal(
+    formatMarkdownLink('記事', 'https://example.com/page?a=1&b=2#&amp;&#41;'),
+    '[記事](https://example.com/page?a=1&b=2#\\&amp;\\&#41;)'
+  );
+});
+
 test('formatMarkdownLink がバックスラッシュ回避・HTMLタグ・制御文字/BiDi・括弧入りURLを安全にエスケープする', () => {
   // バックスラッシュによる閉じ括弧エスケープ回避攻撃の防止
   assert.equal(

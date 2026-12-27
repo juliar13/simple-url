@@ -171,8 +171,9 @@ async function copyAndNotify(tabId, text, toastTitle, _toastDetail, showToast) {
           const host = document.createElement('div');
           const shadow = host.attachShadow({ mode: 'closed' });
 
-          const style = document.createElement('style');
-          style.textContent = [
+          // ページの CSP 検査を受けるインライン <style> 要素を挿入しない。
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync([
             ':host {',
             '  all: initial !important;',
             '  position: fixed !important;',
@@ -207,13 +208,13 @@ async function copyAndNotify(tabId, text, toastTitle, _toastDetail, showToast) {
             '  opacity: 1;',
             '  transform: translateY(0);',
             '}',
-          ].join('\n');
+          ].join('\n'));
+          shadow.adoptedStyleSheets = [sheet];
 
           const toastEl = document.createElement('div');
           toastEl.className = 'toast';
           toastEl.textContent = `✓ ${title}`;
 
-          shadow.appendChild(style);
           shadow.appendChild(toastEl);
           parent.appendChild(host);
 
@@ -238,7 +239,7 @@ async function copyAndNotify(tabId, text, toastTitle, _toastDetail, showToast) {
         },
       });
     } catch {
-      // スクリプト注入不可のページではトースト表示をスキップ
+      // トーストを表示できない場合もコピー結果はバッジで通知する。
     }
   }
 
