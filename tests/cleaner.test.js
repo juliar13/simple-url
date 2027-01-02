@@ -39,6 +39,25 @@ test('YouTube URLでは再生に必要なv, t, listを残しつつsi, featureを
   );
 });
 
+test('ChatGPT のプロジェクト内の会話 URL から src=history_search を削除する', () => {
+  const conversationUrl = 'https://chatgpt.com/g/g-p-example-project/c/example-conversation';
+  const result = cleanUrl(`${conversationUrl}?src=history_search`);
+
+  assert.equal(result.cleanUrl, conversationUrl);
+  assert.deepEqual(result.removedParams, [{ key: 'src', value: 'history_search' }]);
+});
+
+test('ChatGPT では src の他の値と他のクエリを保持する', () => {
+  const result = cleanUrl('https://chatgpt.com/c/example?src=history_search&src=other&model=auto#section');
+
+  assert.equal(result.cleanUrl, 'https://chatgpt.com/c/example?src=other&model=auto#section');
+});
+
+test('他サイトでは src=history_search を保持する', () => {
+  const otherUrl = 'https://chatgpt.com.example.com/c/example?src=history_search';
+  assert.equal(cleanUrl(otherUrl).cleanUrl, otherUrl);
+});
+
 test('X (Twitter) 固有のs, tはXドメインでのみ削除し、他サイトでは保持する', () => {
   const xResult = cleanUrl('https://x.com/user/status/1234567890?s=20&t=abcdefg&ref_src=twsrc');
   assert.equal(xResult.cleanUrl, 'https://x.com/user/status/1234567890');

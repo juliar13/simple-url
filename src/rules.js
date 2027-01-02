@@ -148,6 +148,7 @@ export const GLOBAL_TRACKING_PREFIXES = [
  * hostPatterns: ホスト名に一致する正規表現配列
  * params: 削除するパラメータ名（小文字）
  * prefixes: 削除するプレフィックス（小文字）
+ * paramValuePairs: 名前（小文字）と値が両方一致した場合に削除する [名前, 値] の配列（任意）
  */
 export const DOMAIN_SPECIFIC_RULES = [
   {
@@ -198,6 +199,13 @@ export const DOMAIN_SPECIFIC_RULES = [
     hostPatterns: [/(^|\.)youtube\.com$/i, /^youtu\.be$/i],
     params: ['si', 'feature', 'pp', 'ab_channel', 'embeds_referring_euri', 'source_ve_path'],
     prefixes: [],
+  },
+  {
+    name: 'ChatGPT',
+    hostPatterns: [/^chatgpt\.com$/i],
+    params: [],
+    prefixes: [],
+    paramValuePairs: [['src', 'history_search']],
   },
   {
     name: 'X (Twitter)',

@@ -82,6 +82,7 @@ function decodeQueryComponent(raw) {
 function getDomainRulesForHost(hostname) {
   const params = new Set();
   const prefixes = [];
+  const paramValuePairs = [];
   const matchedRuleNames = [];
 
   for (const rule of DOMAIN_SPECIFIC_RULES) {
@@ -89,18 +90,20 @@ function getDomainRulesForHost(hostname) {
       matchedRuleNames.push(rule.name);
       for (const p of rule.params) params.add(p.toLowerCase());
       for (const prefix of rule.prefixes) prefixes.push(prefix.toLowerCase());
+      paramValuePairs.push(...(rule.paramValuePairs ?? []));
     }
   }
 
-  return { params, prefixes, matchedRuleNames };
+  return { params, prefixes, paramValuePairs, matchedRuleNames };
 }
 
 /**
  * 指定パラメータを削除すべきか判定する
  * @param {string} paramName
+ * @param {string} paramValue
  * @param {object} context
  */
-function shouldRemoveParam(paramName, context) {
+function shouldRemoveParam(paramName, paramValue, context) {
   const lower = paramName.toLowerCase();
 
   if (context.allowlist.has(lower)) {
@@ -137,7 +140,7 @@ function shouldRemoveParam(paramName, context) {
     return true;
   }
 
-  return false;
+  return context.domainParamValuePairs.some(([name, value]) => name === lower && value === paramValue);
 }
 
 /**
@@ -279,8 +282,12 @@ export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
     ...normalizeParamList(runtimeOptions.restoreParams),
   ]);
 
-  const { params: domainParams, prefixes: domainPrefixes, matchedRuleNames } =
-    getDomainRulesForHost(urlObj.hostname);
+  const {
+    params: domainParams,
+    prefixes: domainPrefixes,
+    paramValuePairs: domainParamValuePairs,
+    matchedRuleNames,
+  } = getDomainRulesForHost(urlObj.hostname);
 
   const context = {
     allowlist,
@@ -289,6 +296,7 @@ export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
     customRemovePrefixes,
     domainParams,
     domainPrefixes,
+    domainParamValuePairs,
   };
 
   let normalizedPath = false;
@@ -314,7 +322,7 @@ export function cleanUrl(rawUrl, userSettings = {}, runtimeOptions = {}) {
       const key = decodeQueryComponent(rawKey);
       const value = decodeQueryComponent(rawValue);
 
-      if (shouldRemoveParam(key, context)) {
+      if (shouldRemoveParam(key, value, context)) {
         removedParams.push({ key, value });
       } else {
         keptParams.push({ key, value });
